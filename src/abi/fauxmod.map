@@ -1,0 +1,11 @@
+{
+    global:
+        FMOD_*;
+        FMOD5_*;
+        _ZN4FMOD*;
+        _ZNK4FMOD*;
+        fauxmod_*;
+        getsym_fauxmod*;
+    local:
+        *;
+};
