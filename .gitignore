@@ -1,0 +1,28 @@
+# build outputs
+/build/
+/build-*/
+/guest/build/
+/artifacts
+/notes
+/AGENTS.md
+
+# python
+__pycache__/
+*.pyc
+
+# compiled objects and libraries
+*.o
+*.d
+*.a
+*.so
+*.so.*
+
+# editor / os noise
+*~
+.DS_Store
+
+# FMOD Studio ephemeral dirs
+/test/fixtures/fspro/.cache/
+/test/fixtures/fspro/.unsaved/
+/test/fixtures/fspro/.user/
+/test/fixtures/fspro/Build/
