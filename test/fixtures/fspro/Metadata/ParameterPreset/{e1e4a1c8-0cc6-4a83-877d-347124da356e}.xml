@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.01.10.00">
+    <object class="ParameterPreset" id="{e1e4a1c8-0cc6-4a83-877d-347124da356e}">
+        <property name="name">
+            <value>intensity</value>
+        </property>
+        <relationship name="folder">
+            <destination>{57cf7139-b324-4a9c-b640-ae45df89ca89}</destination>
+        </relationship>
+        <relationship name="parameter">
+            <destination>{0491a183-83fb-4192-8bf2-ea4afc7310d6}</destination>
+        </relationship>
+    </object>
+    <object class="GameParameter" id="{0491a183-83fb-4192-8bf2-ea4afc7310d6}">
+        <property name="isHeld">
+            <value>true</value>
+        </property>
+        <property name="initialValue">
+            <value>0</value>
+        </property>
+    </object>
+</objects>
