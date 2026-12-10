@@ -721,17 +721,17 @@ static bool ExtractDirName(const char *filepath, char *out, size_t cap) {
 
 static bool DiscoverDefaultModule(char *out, size_t cap) {
     static const char *const kNames[] = {
-        "fmod.aot",       "fmod.wasm",
+        "fmod.faux.aot",       "fmod.faux.wasm",
 #if FMOD_VERSION < 0x00020000
-        "fmod110s.aot",   "fmod110.aot",   "fmod110.wasm",
-        "fmod204t.aot",   "fmod203t.aot",  "fmod202s.aot",
-        "fmod204t.wasm",  "fmod203t.wasm", "fmod202.wasm",
+        "fmod110s.faux.aot",   "fmod110.faux.aot",   "fmod110.faux.wasm",
+        "fmod204t.faux.aot",   "fmod203t.faux.aot",  "fmod202s.faux.aot",
+        "fmod204t.faux.wasm",  "fmod203t.faux.wasm", "fmod202.faux.wasm",
 #else
-        "fmod204t.aot",   "fmod203t.aot",  "fmod202s.aot",
-        "fmod204.aot",    "fmod203.aot",   "fmod202.aot",
-        "fmod110s.aot",   "fmod110.aot",
-        "fmod204t.wasm",  "fmod203t.wasm",
-        "fmod204.wasm",   "fmod203.wasm",  "fmod202.wasm",  "fmod110.wasm",
+        "fmod204t.faux.aot",   "fmod203t.faux.aot",  "fmod202s.faux.aot",
+        "fmod204.faux.aot",    "fmod203.faux.aot",   "fmod202.faux.aot",
+        "fmod110s.faux.aot",   "fmod110.faux.aot",
+        "fmod204t.faux.wasm",  "fmod203t.faux.wasm",
+        "fmod204.faux.wasm",   "fmod203.faux.wasm",  "fmod202.faux.wasm",  "fmod110.faux.wasm",
 #endif
     };
 
