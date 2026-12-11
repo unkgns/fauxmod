@@ -136,9 +136,9 @@ SHIM_OBJS := $(OBJDIR)/fauxmod_guest_shim.o \
              $(OBJDIR)/fauxmod_guest_driver.o \
              $(OBJDIR)/fauxmod_guest_wire.o
 
-EXPORTS  := $(OUT)/$(MODULE).exports
-WASM_OUT := $(OUT)/$(MODULE).wasm
-AOT_OUT  := $(OUT)/$(MODULE).aot
+EXPORTS  := $(OUT)/$(MODULE).faux.exports
+WASM_OUT := $(OUT)/$(MODULE).faux.wasm
+AOT_OUT  := $(OUT)/$(MODULE).faux.aot
 
 .PHONY: all wasm aot shims clean
 
