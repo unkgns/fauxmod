@@ -1,0 +1,243 @@
+diff --git a/core/iwasm/compilation/aot_llvm.c b/core/iwasm/compilation/aot_llvm.c
+index ecd11ce..430799b 100644
+--- a/core/iwasm/compilation/aot_llvm.c
++++ b/core/iwasm/compilation/aot_llvm.c
+@@ -2677,6 +2677,21 @@ aot_create_comp_context(const AOTCompData *comp_data, aot_comp_option_t option)
+ 
+     /* Create LLVM context, module and builder */
+ #if WASM_ENABLE_JIT != 0
++#if LLVM_VERSION_MAJOR >= 21
++    comp_ctx->context = LLVMContextCreate();
++    if (!comp_ctx->context) {
++        aot_set_last_error("create LLVM Context failed.");
++        goto fail;
++    }
++
++    comp_ctx->orc_thread_safe_context =
++        LLVMOrcCreateNewThreadSafeContextFromLLVMContext(comp_ctx->context);
++    if (!comp_ctx->orc_thread_safe_context) {
++        aot_set_last_error(
++            "Create LLVM ThreadSafeContext from LLVMContext failed.");
++        goto fail;
++    }
++#else
+     comp_ctx->orc_thread_safe_context = LLVMOrcCreateNewThreadSafeContext();
+     if (!comp_ctx->orc_thread_safe_context) {
+         aot_set_last_error("create LLVM ThreadSafeContext failed.");
+@@ -2691,6 +2706,7 @@ aot_create_comp_context(const AOTCompData *comp_data, aot_comp_option_t option)
+         aot_set_last_error("get context from LLVM ThreadSafeContext failed.");
+         goto fail;
+     }
++#endif
+ #else
+     if (!(comp_ctx->context = LLVMContextCreate())) {
+         aot_set_last_error("create LLVM Context failed.");
+@@ -2719,7 +2735,7 @@ aot_create_comp_context(const AOTCompData *comp_data, aot_comp_option_t option)
+     if (wasm_runtime_get_linux_perf()) {
+         /* FramePointerKind.All */
+         LLVMMetadataRef val =
+-            LLVMValueAsMetadata(LLVMConstInt(LLVMInt32Type(), 2, false));
++            LLVMValueAsMetadata(LLVMConstInt(LLVMInt32TypeInContext(comp_ctx->context), 2, false));
+         const char *key = "frame-pointer";
+         LLVMAddModuleFlag(comp_ctx->module, LLVMModuleFlagBehaviorWarning, key,
+                           strlen(key), val);
+@@ -2741,7 +2757,7 @@ aot_create_comp_context(const AOTCompData *comp_data, aot_comp_option_t option)
+     LLVMAddModuleFlag(
+         comp_ctx->module, LLVMModuleFlagBehaviorWarning, "Debug Info Version",
+         strlen("Debug Info Version"),
+-        LLVMValueAsMetadata(LLVMConstInt(LLVMInt32Type(), 3, false)));
++        LLVMValueAsMetadata(LLVMConstInt(LLVMInt32TypeInContext(comp_ctx->context), 3, false)));
+ 
+     comp_ctx->debug_file = dwarf_gen_file_info(comp_ctx);
+     if (!comp_ctx->debug_file) {
+@@ -3379,23 +3395,9 @@ aot_create_comp_context(const AOTCompData *comp_data, aot_comp_option_t option)
+     }
+ 
+     if (option->enable_simd) {
+-        char *tmp, *feat_tmp;
+-        bool check_simd_ret;
+-
+         comp_ctx->enable_simd = true;
+ 
+-        if (!(tmp = LLVMGetTargetMachineCPU(comp_ctx->target_machine))) {
+-            aot_set_last_error("get CPU from Target Machine fail");
+-            goto fail;
+-        }
+-        feat_tmp = LLVMGetTargetMachineFeatureString(comp_ctx->target_machine);
+-
+-        check_simd_ret = aot_check_simd_compatibility(comp_ctx->target_arch,
+-                                                      tmp, feat_tmp);
+-        if (feat_tmp)
+-            LLVMDisposeMessage(feat_tmp);
+-        LLVMDisposeMessage(tmp);
+-        if (!check_simd_ret) {
++        if (!aot_check_simd_compatibility(comp_ctx->target_machine)) {
+             aot_set_last_error("SIMD compatibility check failed, "
+                                "try adding --cpu=<cpu> to specify a cpu "
+                                "or adding --disable-simd to disable SIMD");
+diff --git a/core/iwasm/compilation/aot_llvm.h b/core/iwasm/compilation/aot_llvm.h
+index 3a8ac67..ef3a8a6 100644
+--- a/core/iwasm/compilation/aot_llvm.h
++++ b/core/iwasm/compilation/aot_llvm.h
+@@ -652,8 +652,7 @@ aot_load_const_from_table(AOTCompContext *comp_ctx, LLVMValueRef base,
+                           const WASMValue *value, uint8 value_type);
+ 
+ bool
+-aot_check_simd_compatibility(const char *arch_c_str, const char *cpu_c_str,
+-                             const char *features_c_str);
++aot_check_simd_compatibility(LLVMTargetMachineRef target_machine);
+ 
+ void
+ aot_apply_llvm_new_pass_manager(AOTCompContext *comp_ctx, LLVMModuleRef module);
+diff --git a/core/iwasm/compilation/aot_llvm_extra.cpp b/core/iwasm/compilation/aot_llvm_extra.cpp
+index 1d20efb..4ad5694 100644
+--- a/core/iwasm/compilation/aot_llvm_extra.cpp
++++ b/core/iwasm/compilation/aot_llvm_extra.cpp
+@@ -86,8 +86,7 @@ using Optional = std::optional<T>;
+ LLVM_C_EXTERN_C_BEGIN
+ 
+ bool
+-aot_check_simd_compatibility(const char *arch_c_str, const char *cpu_c_str,
+-                             const char *features_c_str);
++aot_check_simd_compatibility(LLVMTargetMachineRef target_machine);
+ 
+ void
+ aot_apply_llvm_new_pass_manager(AOTCompContext *comp_ctx, LLVMModuleRef module);
+@@ -96,7 +95,12 @@ LLVM_C_EXTERN_C_END
+ 
+ ExitOnError ExitOnErr;
+ 
+-class ExpandMemoryOpPass : public PassInfoMixin<ExpandMemoryOpPass>
++class ExpandMemoryOpPass
++#if LLVM_VERSION_MAJOR >= 23
++  : public OptionalPassInfoMixin<ExpandMemoryOpPass>
++#else
++  : public PassInfoMixin<ExpandMemoryOpPass>
++#endif
+ {
+   public:
+     PreservedAnalyses run(Function &F, FunctionAnalysisManager &AM);
+@@ -156,45 +160,39 @@ ExpandMemoryOpPass::run(Function &F, FunctionAnalysisManager &AM)
+ }
+ 
+ bool
+-aot_check_simd_compatibility(const char *arch_c_str, const char *cpu_c_str,
+-                             const char *features_c_str)
++aot_check_simd_compatibility(LLVMTargetMachineRef target_machine)
+ {
+ #if WASM_ENABLE_SIMD != 0
+-    if (!arch_c_str || !cpu_c_str) {
+-        return false;
+-    }
+-
+-    std::string err_str;
+-    llvm::Triple targetTriple(arch_c_str, "", "");
+-    const llvm::Target *target =
+-        llvm::TargetRegistry::lookupTarget(targetTriple.getTriple(), err_str);
+-    if (!target) {
++    if (!target_machine) {
+         return false;
+     }
+ 
+-    const llvm::Triple::ArchType targetArch = targetTriple.getArch();
+-    std::unique_ptr<llvm::MCSubtargetInfo> subTargetInfo(
+-        target->createMCSubtargetInfo(targetTriple.getTriple(), cpu_c_str,
+-                                      features_c_str ? features_c_str : ""));
++    const llvm::TargetMachine *targetMachine =
++        reinterpret_cast<llvm::TargetMachine *>(target_machine);
++#if LLVM_VERSION_MAJOR >= 23
++    const llvm::MCSubtargetInfo *subTargetInfo =
++        &targetMachine->getMCSubtargetInfo();
++#else
++    const llvm::MCSubtargetInfo *subTargetInfo =
++        targetMachine->getMCSubtargetInfo();
+     if (subTargetInfo == nullptr) {
+         return false;
+     }
++#endif
+ 
+-    if (targetArch == llvm::Triple::x86_64) {
+-        return subTargetInfo->checkFeatures("+sse4.1");
+-    }
+-    else if (targetArch == llvm::Triple::aarch64) {
+-        return subTargetInfo->checkFeatures("+neon");
+-    }
+-    else if (targetArch == llvm::Triple::arc) {
+-        return true;
+-    }
+-    else {
+-        return false;
++    switch (targetMachine->getTargetTriple().getArch()) {
++        case llvm::Triple::x86_64:
++            return subTargetInfo->checkFeatures("+sse4.1");
++        case llvm::Triple::aarch64:
++        case llvm::Triple::aarch64_be:
++            return subTargetInfo->checkFeatures("+neon");
++        case llvm::Triple::arc:
++            return true;
++        default:
++            return false;
+     }
+ #else
+-    (void)arch_c_str;
+-    (void)cpu_c_str;
++    (void)target_machine;
+     return true;
+ #endif /* WASM_ENABLE_SIMD */
+ }
+@@ -222,18 +220,23 @@ aot_apply_llvm_new_pass_manager(AOTCompContext *comp_ctx, LLVMModuleRef module)
+         cl::ParseCommandLineOptions(2, argv);
+ #if LLVM_VERSION_MAJOR < 17
+         PGO = PGOOptions("", "", "", PGOOptions::IRInstr);
+-#else
++#elif LLVM_VERSION_MAJOR < 22
+         auto FS = vfs::getRealFileSystem();
+         PGO = PGOOptions("", "", "", "", FS, PGOOptions::IRInstr);
++#else
++        PGO = PGOOptions("", "", "", "", PGOOptions::IRInstr);
+ #endif
+     }
+     else if (comp_ctx->use_prof_file) {
+ #if LLVM_VERSION_MAJOR < 17
+         PGO = PGOOptions(comp_ctx->use_prof_file, "", "", PGOOptions::IRUse);
+-#else
++#elif LLVM_VERSION_MAJOR < 22
+         auto FS = vfs::getRealFileSystem();
+         PGO = PGOOptions(comp_ctx->use_prof_file, "", "", "", FS,
+                          PGOOptions::IRUse);
++#else
++        PGO =
++            PGOOptions(comp_ctx->use_prof_file, "", "", "", PGOOptions::IRUse);
+ #endif
+     }
+ 
+diff --git a/core/iwasm/compilation/aot_llvm_extra2.cpp b/core/iwasm/compilation/aot_llvm_extra2.cpp
+index 5e1fdf6..5002648 100644
+--- a/core/iwasm/compilation/aot_llvm_extra2.cpp
++++ b/core/iwasm/compilation/aot_llvm_extra2.cpp
+@@ -149,7 +149,11 @@ LLVMCreateTargetMachineWithOpts(LLVMTargetRef ctarget, const char *triple,
+ 
+     // -fstack-usage equiv
+     if (StackUsageOutput != NULL) {
++#if LLVM_VERSION_MAJOR >= 23
++        opts.StackUsageFile = StackUsageOutput;
++#else
+         opts.StackUsageOutput = StackUsageOutput;
++#endif
+     }
+ 
+     auto target = reinterpret_cast<llvm::Target *>(ctarget);
+@@ -157,8 +161,13 @@ LLVMCreateTargetMachineWithOpts(LLVMTargetRef ctarget, const char *triple,
+     auto ol = convert(opt_level);
+     bool jit;
+     auto cm = convert(code_model, &jit);
++#if LLVM_VERSION_MAJOR >= 21
++    auto targetmachine = target->createTargetMachine(
++        llvm::Triple(triple), cpu, features, opts, rm, cm, ol, jit);
++#else
+     auto targetmachine = target->createTargetMachine(triple, cpu, features,
+                                                      opts, rm, cm, ol, jit);
++#endif
+ #if LLVM_VERSION_MAJOR >= 18
+     // always place data in normal data section.
+     //

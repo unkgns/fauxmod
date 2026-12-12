@@ -3,6 +3,8 @@
 /build-*/
 /guest/build/
 /artifacts
+/result
+/result-*
 /notes
 /AGENTS.md
 

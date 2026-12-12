@@ -1,0 +1,79 @@
+diff --git a/core/iwasm/common/wasm_memory.c b/core/iwasm/common/wasm_memory.c
+index 59d478c..caebb6e 100644
+--- a/core/iwasm/common/wasm_memory.c
++++ b/core/iwasm/common/wasm_memory.c
+@@ -47,7 +47,7 @@ static void *(*malloc_func)(
+ #if WASM_MEM_ALLOC_WITH_USER_DATA != 0
+     void *user_data,
+ #endif
+-    unsigned int size) = NULL;
++    size_t size) = NULL;
+ 
+ static void *(*realloc_func)(
+ #if WASM_MEM_ALLOC_WITH_USAGE != 0
+@@ -56,7 +56,7 @@ static void *(*realloc_func)(
+ #if WASM_MEM_ALLOC_WITH_USER_DATA != 0
+     void *user_data,
+ #endif
+-    void *ptr, unsigned int size) = NULL;
++    void *ptr, size_t size) = NULL;
+ 
+ static void (*free_func)(
+ #if WASM_MEM_ALLOC_WITH_USAGE != 0
+diff --git a/product-mini/platforms/posix/main.c b/product-mini/platforms/posix/main.c
+index f95b0d2..e1ee4ed 100644
+--- a/product-mini/platforms/posix/main.c
++++ b/product-mini/platforms/posix/main.c
+@@ -458,7 +458,7 @@ malloc_func(
+ #if WASM_MEM_ALLOC_WITH_USER_DATA != 0
+     void *user_data,
+ #endif
+-    unsigned int size)
++    size_t size)
+ {
+     return malloc(size);
+ }
+@@ -471,7 +471,7 @@ realloc_func(
+ #if WASM_MEM_ALLOC_WITH_USER_DATA != 0
+     void *user_data,
+ #endif
+-    void *ptr, unsigned int size)
++    void *ptr, size_t size)
+ {
+     return realloc(ptr, size);
+ }
+diff --git a/product-mini/platforms/windows/main.c b/product-mini/platforms/windows/main.c
+index 31680da..8ccdd2b 100644
+--- a/product-mini/platforms/windows/main.c
++++ b/product-mini/platforms/windows/main.c
+@@ -193,7 +193,7 @@ malloc_func(
+ #if WASM_MEM_ALLOC_WITH_USER_DATA != 0
+     void *user_data,
+ #endif
+-    unsigned int size)
++    size_t size)
+ {
+     return malloc(size);
+ }
+@@ -203,7 +203,7 @@ realloc_func(
+ #if WASM_MEM_ALLOC_WITH_USER_DATA != 0
+     void *user_data,
+ #endif
+-    void *ptr, unsigned int size)
++    void *ptr, size_t size)
+ {
+     return realloc(ptr, size);
+ }
+diff --git a/tests/unit/common/mock_allocator.h b/tests/unit/common/mock_allocator.h
+index a57e2de..9f13c8e 100644
+--- a/tests/unit/common/mock_allocator.h
++++ b/tests/unit/common/mock_allocator.h
+@@ -37,7 +37,7 @@ class MockAllocator
+ 
+   protected:
+     static int32_t alloc_count;
+-    static void *my_malloc(int32_t size)
++    static void *my_malloc(size_t size)
+     {
+         if (alloc_count >= MaxAllocCount) {
+             return nullptr;

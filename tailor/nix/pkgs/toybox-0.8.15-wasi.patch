@@ -1,0 +1,70 @@
+--- a/lib/portability.c
++++ b/lib/portability.c
+@@ -166,6 +166,11 @@
+ 
+   return mtlist;
+ }
++#elif defined(__wasi__)
++struct mtab_list *xgetmountlist(char *path)
++{
++  (void)path; return NULL;
++}
+ #else
+ #error
+ #endif
+@@ -261,6 +266,10 @@
+     }
+   }
+ }
++#elif defined(__wasi__)
++struct xnotify *xnotify_init(int max) { (void)max; errno = ENOSYS; return NULL; }
++int xnotify_add(struct xnotify *not, int fd, char *path) { (void)not; (void)fd; (void)path; errno = ENOSYS; return -1; }
++int xnotify_wait(struct xnotify *not, char **path) { (void)not; (void)path; errno = ENOSYS; return -1; }
+ #else
+ #error
+ #endif
+@@ -368,6 +377,8 @@
+ #elif defined(__IsBSD__)
+ #warning no xattr support in BSD
+ // No xattr for bsd
++#elif defined(__wasi__)
++// No xattr for WASI
+ #else
+ #error
+ #endif
+@@ -523,6 +534,8 @@
+   return dev&0xffffff;
+ #elif defined(__IsBSD__)
+   return minor(dev);
++#elif defined(__wasi__)
++  return dev&0xff;
+ #else
+ #error
+   return dev&0xff;
+@@ -537,6 +550,8 @@
+   return (dev>>24)&0xff;
+ #elif defined(__IsBSD__)
+   return major(dev);
++#elif defined(__wasi__)
++  return dev>>8;
+ #else
+ #error
+   return dev>>8;
+@@ -551,6 +566,8 @@
+   return (minor&0xffffff)|((major&0xff)<<24);
+ #elif defined(__IsBSD__)
+   return makedev(major, minor);
++#elif defined(__wasi__)
++  return (major<<8)|minor;
+ #else
+ #error
+   return (major<<8)|minor;
+@@ -590,6 +607,8 @@
+     if (nn[i].num == statfs->f_type) s = nn[i].name;
+   if (!s) sprintf(s = libbuf, "0x%x", (unsigned)statfs->f_type);
+   return s;
++#elif defined(__wasi__)
++  (void)statfs; return "wasi";
+ #else
+ #error
+ #endif

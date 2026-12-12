@@ -1,0 +1,146 @@
+--- a/src/dir.c
++++ b/src/dir.c
+@@ -1253,7 +1253,7 @@
+           /* The glob interface wants a 'struct dirent', so mock one up.  */
+           struct dirent *d;
+           size_t len = df->length + 1;
+-          size_t sz = sizeof (*d) - sizeof (d->d_name) + len;
++          size_t sz = offsetof (struct dirent, d_name) + len;
+           if (sz > bufsz)
+             {
+               bufsz *= 2;
+--- a/src/main.c
++++ b/src/main.c
+@@ -1160,11 +1160,11 @@
+     }
+ }
+ 
+-#ifdef MK_OS_ZOS
++#if defined(MK_OS_ZOS) || defined(__wasi__)
+ extern char **environ;
+ #endif
+ 
+-#if defined(_AMIGA) || defined(MK_OS_ZOS)
++#if defined(_AMIGA) || defined(MK_OS_ZOS) || defined(__wasi__)
+ int
+ main (int argc, char **argv)
+ #else
+@@ -1482,7 +1482,7 @@
+      done before $(MAKE) is figured out so its definitions will not be
+      from the environment.  */
+ 
+-#ifdef MK_OS_ZOS
++#if defined(MK_OS_ZOS) || defined(__wasi__)
+   char **envp = environ;
+ #endif
+ 
+--- a/src/job.c
++++ b/src/job.c
+@@ -89,6 +89,11 @@
+ int dos_command_running;
+ #endif /* __MSDOS__ */
+ 
++#ifdef __wasi__
++static pid_t wasi_pid = 1;
++static int wasi_status = 0;
++#endif
++
+ #ifdef _AMIGA
+ # include <proto/dos.h>
+ static int amiga_pid = 123;
+@@ -738,7 +743,7 @@
+       else
+         {
+           /* No remote children.  Check for local children.  */
+-#if !defined(__MSDOS__) && !defined(_AMIGA) && !defined(WINDOWS32)
++#if !defined(__MSDOS__) && !defined(_AMIGA) && !defined(WINDOWS32) && !defined(__wasi__)
+           if (any_local)
+             {
+ #ifdef VMS
+@@ -809,6 +814,12 @@
+           exit_sig = WIFSIGNALED (status) ? WTERMSIG (status) : 0;
+           coredump = 0;
+ #endif /* __MSDOS__ */
++#ifdef __wasi__
++          pid = wasi_pid - 1;
++          exit_code = (wasi_status < 0) ? 127 : (wasi_status & 0xff);
++          exit_sig = 0;
++          coredump = 0;
++#endif /* __wasi__ */
+ #ifdef _AMIGA
+           /* Same on Amiga */
+           pid = amiga_pid - 1;
+@@ -1432,7 +1443,7 @@
+                                              child->file->cmds->any_recurse);
+ #endif
+ 
+-#if !defined(__MSDOS__) && !defined(_AMIGA) && !defined(WINDOWS32)
++#if !defined(__MSDOS__) && !defined(_AMIGA) && !defined(WINDOWS32) && !defined(__wasi__)
+ 
+ #ifndef VMS
+   /* start_waiting_job has set CHILD->remote if we can start a remote job.  */
+@@ -1538,6 +1549,19 @@
+     child->pid = dos_pid++;
+   }
+ #endif /* __MSDOS__ */
++#ifdef __wasi__
++  {
++    char cwd_buf[1024];
++    const char *cwd = getcwd (cwd_buf, sizeof (cwd_buf));
++    fflush (stdout);
++    fflush (stderr);
++    wasi_status = __wasi_spawn (argv[0], (const char *const *)argv,
++                                (const char *const *)child->environment,
++                                cwd, NULL, NULL, NULL, 0);
++    ++dead_children;
++    child->pid = wasi_pid++;
++  }
++#endif /* __wasi__ */
+ #ifdef _AMIGA
+   amiga_status = MyExecute (argv);
+ 
+--- a/src/function.c
++++ b/src/function.c
+@@ -1877,7 +1877,31 @@
+ 
+   child.environment = target_environment (NULL, 0);
+ 
+-#if defined(__MSDOS__)
++#if defined(__wasi__)
++  int wasi_sh_rc = 0;
++  {
++    static int wasi_sh_seq = 0;
++    char tmp_path[128];
++    const char *td = getenv ("TMPDIR");
++    if (!td || !*td) td = "/tmp";
++    snprintf (tmp_path, sizeof (tmp_path), "%s/.make_sh_%d", td, ++wasi_sh_seq);
++    char cwd_buf[1024];
++    const char *cwd = getcwd (cwd_buf, sizeof (cwd_buf));
++    wasi_sh_rc = __wasi_spawn (command_argv[0], (const char *const *)command_argv,
++                               (const char *const *)child.environment,
++                               cwd, NULL, tmp_path, NULL, 0);
++    pipedes[0] = open (tmp_path, O_RDONLY);
++    pipedes[1] = -1;
++    unlink (tmp_path);
++    pid = 1;
++    if (pipedes[0] < 0)
++      {
++        shell_completed (wasi_sh_rc < 0 ? 127 : (wasi_sh_rc & 0xff), 0);
++        pid = -1;
++        goto done;
++      }
++  }
++#elif defined(__MSDOS__)
+   fpipe = msdos_openpipe (pipedes, &pid, argv[0]);
+   if (pipedes[0] < 0)
+     {
+@@ -1969,6 +1991,9 @@
+         int st = pclose (fpipe);
+         shell_completed (st, 0);
+       }
++#elif defined(__wasi__)
++    (void) close (pipedes[0]);
++    shell_completed (wasi_sh_rc < 0 ? 127 : (wasi_sh_rc & 0xff), 0);
+ #else
+     (void) close (pipedes[0]);
+ #endif
