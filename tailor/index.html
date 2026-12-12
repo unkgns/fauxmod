@@ -1,0 +1,1028 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Zlib -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>fauxmod - Tailor Web Builder</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: light-dark(#f4f6fb, #0b0f17);
+      --panel: light-dark(#ffffff, #121824);
+      --panel-alt: light-dark(#f7f9fd, #171f2e);
+      --panel-subtle: light-dark(#f1f5fb, #0e141f);
+      --border: light-dark(#d7e0ee, #243047);
+      --border-soft: light-dark(#e4ebf5, #1d273a);
+      --drop-border: light-dark(#b8c6dc, #31415e);
+      --border-hi: light-dark(#2f65d9, #4b7bec);
+      --text: light-dark(#141c2b, #e8eef8);
+      --muted: light-dark(#53637c, #8ea0bd);
+      --muted-dim: light-dark(#73839c, #6d7f9c);
+      --accent: light-dark(#2f65d9, #4b7bec);
+      --accent-hover: light-dark(#2454be, #3b6be0);
+      --ok: light-dark(#18a957, #26de81);
+      --err: light-dark(#d93843, #fc5c65);
+      --code-bg: light-dark(rgba(15, 23, 42, 0.06), rgba(255, 255, 255, 0.06));
+      --card-shadow: light-dark(0 2px 10px rgba(15, 23, 42, 0.05), 0 8px 24px rgba(0, 0, 0, 0.18));
+      --drop-hover-bg: light-dark(rgba(47, 101, 217, 0.05), rgba(75, 123, 236, 0.08));
+      --drawer-bg: light-dark(rgba(15, 23, 42, 0.02), rgba(255, 255, 255, 0.015));
+      --console-bg: light-dark(#f2f5fa, #080b10);
+      --console-text: light-dark(#1e293b, #c5d1e6);
+      --link: light-dark(#2454be, #79a3ff);
+      --info-bg: light-dark(#eef4ff, rgba(75, 123, 236, 0.1));
+      --info-border: light-dark(#bfd3fb, rgba(75, 123, 236, 0.3));
+      --info-text: light-dark(#1d49a7, #c8d8f8);
+      --warn-bg: light-dark(#fff8e6, rgba(247, 183, 49, 0.1));
+      --warn-border: light-dark(#efd07e, rgba(247, 183, 49, 0.36));
+      --warn-text: light-dark(#855100, #ffe08a);
+      --warn-sub: light-dark(#6b4406, #d6c8a5);
+      --warn-pill: light-dark(rgba(217, 148, 15, 0.14), rgba(247, 183, 49, 0.16));
+      --err-bg: light-dark(#fff1f2, rgba(252, 92, 101, 0.11));
+      --err-border: light-dark(#f3b5ba, rgba(252, 92, 101, 0.4));
+      --err-text: light-dark(#b4232e, #ffadb2);
+      --dl-bg: light-dark(#eafaf1, rgba(38, 222, 129, 0.12));
+      --dl-hover: light-dark(#d8f5e5, rgba(38, 222, 129, 0.21));
+      --dl-border: light-dark(#8adbb0, rgba(38, 222, 129, 0.38));
+      --dl-text: light-dark(#0f733e, #26de81);
+      --backdrop: light-dark(rgba(15, 23, 42, 0.48), rgba(5, 8, 14, 0.76));
+      --modal-shadow: light-dark(0 20px 48px rgba(15, 23, 42, 0.22), 0 22px 54px rgba(0, 0, 0, 0.55));
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 40px 24px 68px; background: var(--bg); color: var(--text);
+      font-family: var(--sans); line-height: 1.55; -webkit-font-smoothing: antialiased;
+    }
+    code {
+      font-family: var(--mono); font-size: 0.9em; background: var(--code-bg);
+      padding: 1px 5px; border-radius: 4px;
+    }
+    .container { max-width: 920px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 12px 24px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.015em; }
+    .subtitle { margin: 4px 0 0; color: var(--muted); font-size: 0.92rem; }
+    ul.toolchain-meta {
+      list-style: disc; display: flex; flex-direction: column; gap: 2px;
+      margin: 0; padding-left: 16px; font-family: var(--mono); font-size: 0.76rem; line-height: 1.45; color: var(--muted);
+    }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 24px 26px; margin-bottom: 20px; box-shadow: var(--card-shadow);
+    }
+    .card-title {
+      margin: 0 0 16px; font-size: 0.96rem; font-weight: 600;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--drop-border); border-radius: 10px; background: var(--panel-alt);
+      padding: 30px 22px; text-align: center; cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--border-hi); background: var(--drop-hover-bg); }
+    .dropzone input[type="file"] { display: none; }
+    .drop-main { font-size: 0.98rem; font-weight: 600; margin-bottom: 6px; }
+    .drop-sub { font-size: 0.82rem; color: var(--muted); font-family: var(--mono); }
+
+    .sdk-badge-bar {
+      display: none; margin-top: 14px; padding: 11px 15px; border-radius: 8px; font-size: 0.83rem;
+      background: var(--info-bg); border: 1px solid var(--info-border);
+      align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px;
+    }
+    .sdk-badge-bar.visible { display: flex; }
+    .sdk-badge-bar.is-warn { background: var(--warn-bg); border-color: var(--warn-border); }
+    .sdk-badge-bar.is-error { background: var(--err-bg); border-color: var(--err-border); }
+    .sdk-meta { font-family: var(--mono); color: var(--info-text); }
+    .sdk-badge-bar.is-warn .sdk-meta { color: var(--warn-text); }
+    .sdk-badge-bar.is-error .sdk-meta { color: var(--err-text); }
+
+    .sec2-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 26px; }
+    .fields-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .checks-stack {
+      display: flex; flex-direction: column; justify-content: center; gap: 13px;
+      padding-left: 26px; border-left: 1px solid var(--border-soft); min-width: 0;
+    }
+    .aot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field label { font-size: 0.81rem; font-weight: 600; color: var(--muted); }
+    .combo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+    .combo.has-custom { grid-template-columns: 112px minmax(0, 1fr); }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%; min-width: 0; background: var(--panel-alt); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px; padding: 9px 11px;
+      font-size: 0.86rem; font-family: var(--mono); outline: none; transition: border-color 0.15s ease;
+    }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus, .input-unit:focus-within {
+      border-color: var(--border-hi);
+    }
+    .input-unit {
+      display: flex; align-items: center; background: var(--panel-alt);
+      border: 1px solid var(--border); border-radius: 7px; padding-right: 10px; min-width: 0;
+    }
+    .input-unit input[type="number"] { border: none; background: transparent; flex: 1; padding-right: 6px; }
+    .input-unit span { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); user-select: none; }
+
+    label.check {
+      display: flex; align-items: center; gap: 10px; font-size: 0.87rem;
+      line-height: 1.4; cursor: pointer; user-select: none; padding: 4px 0;
+    }
+    label.check input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex-shrink: 0; }
+    label.check.disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .aot-box {
+      display: none; margin-top: 18px; padding: 18px 20px; border-radius: 10px;
+      background: var(--panel-subtle); border: 1px solid var(--border);
+    }
+    .aot-box.visible { display: block; }
+    .sec2-footer {
+      margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .sec2-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    button {
+      font-family: var(--sans); font-size: 0.91rem; font-weight: 600; border-radius: 8px;
+      padding: 10px 20px; cursor: pointer; border: 1px solid transparent;
+      transition: background 0.15s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { font-size: 0.81rem; padding: 6px 13px; border-radius: 7px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--panel-alt); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--muted); }
+    .btn-danger { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+    .preview-name { margin-left: auto; font-family: var(--mono); font-size: 0.83rem; color: var(--muted); }
+
+    .status-panel {
+      padding: 14px 16px; border-radius: 9px; background: var(--panel-subtle); border: 1px solid var(--border-soft);
+    }
+    .status-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 10px; font-size: 0.88rem; }
+    .status-phase { font-weight: 600; }
+    .status-stats { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+    .progress-track { width: 100%; height: 8px; background: var(--panel-alt); border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.18s ease, background-color 0.15s ease; }
+    .progress-bar.is-done { background: var(--ok); }
+    .progress-bar.is-error { background: var(--err); }
+    .progress-detail { margin-top: 8px; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); min-height: 1.2em; }
+
+    .callout {
+      display: none; margin-bottom: 20px; padding: 13px 16px; border-radius: 10px;
+      background: var(--warn-bg); border: 1px solid var(--warn-border);
+      align-items: flex-start; justify-content: space-between; gap: 16px;
+    }
+    .callout.visible { display: flex; }
+    .callout-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.86rem; font-weight: 600; color: var(--warn-text); }
+    .callout-badge {
+      font-family: var(--mono); font-size: 0.72rem; color: var(--warn-text);
+      background: var(--warn-pill); border: 1px solid var(--warn-border); border-radius: 5px; padding: 1px 7px;
+    }
+    .callout-text { margin: 3px 0 0; font-size: 0.83rem; color: var(--warn-sub); }
+    .callout-close { background: transparent; border: none; color: var(--warn-sub); font-size: 1.1rem; line-height: 1; padding: 2px 6px; }
+    .callout-close:hover { background: var(--code-bg); color: var(--warn-text); }
+
+    .error-banner {
+      display: none; margin-top: 14px; padding: 12px 16px; border-radius: 8px;
+      background: var(--err-bg); border: 1px solid var(--err-border); color: var(--err-text);
+      font-family: var(--mono); font-size: 0.82rem; white-space: pre-wrap;
+    }
+    .error-banner.visible { display: block; }
+
+    .outputs {
+      display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft);
+      gap: 12px; flex-wrap: wrap; align-items: center;
+    }
+    .outputs.visible { display: flex; }
+    .dl-link {
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      background: var(--dl-bg); color: var(--dl-text); border: 1px solid var(--dl-border);
+      padding: 9px 16px; border-radius: 8px; font-family: var(--mono); font-size: 0.85rem; font-weight: 600;
+    }
+    .dl-link:hover { background: var(--dl-hover); }
+
+    details.drawer {
+      margin-top: 16px; border: 1px solid var(--border-soft); border-radius: 8px;
+      background: var(--drawer-bg); padding: 9px 13px;
+    }
+    details.drawer[open] { padding-bottom: 13px; }
+    details.drawer summary { cursor: pointer; font-size: 0.83rem; font-weight: 500; color: var(--muted); user-select: none; }
+    details.drawer summary:hover { color: var(--text); }
+    pre#logOutput {
+      margin: 10px 0 0; padding: 13px 14px; background: var(--console-bg); color: var(--console-text);
+      border: 1px solid var(--border-soft); border-radius: 7px; font-family: var(--mono);
+      font-size: 0.77rem; line-height: 1.5; max-height: 290px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+    }
+
+    footer {
+      margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-soft);
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 36px;
+    }
+    .footer-col { display: flex; flex-direction: column; gap: 6px; }
+    .footer-heading { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-dim); }
+    .footer-list { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 0.77rem; color: var(--muted); }
+    footer a, .modal-sub a { color: var(--link); text-decoration: none; }
+    footer a:hover, .modal-sub a:hover { text-decoration: underline; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 1000; background: var(--backdrop); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; padding: 24px 16px;
+    }
+    .modal-backdrop.visible { display: flex; }
+    .modal-dialog {
+      width: 100%; max-width: 760px; max-height: min(86vh, 780px); background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--modal-shadow);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-header { padding: 15px 20px 13px; border-bottom: 1px solid var(--border-soft); display: flex; flex-direction: column; gap: 3px; }
+    .modal-title { margin: 0; font-size: 1rem; font-weight: 700; }
+    .modal-sub { font-family: var(--mono); font-size: 0.77rem; color: var(--muted); overflow-wrap: anywhere; }
+    .modal-tabs { display: none; flex-wrap: wrap; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--border-soft); background: var(--panel-alt); }
+    .modal-tabs.visible { display: flex; }
+    .modal-tab {
+      font-size: 0.76rem; font-weight: 500; padding: 5px 10px; border-radius: 6px;
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    }
+    .modal-tab.active { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); font-weight: 600; }
+    .modal-scroll {
+      margin: 0; padding: 16px 20px; background: var(--console-bg); color: var(--console-text);
+      font-family: var(--mono); font-size: 0.78rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+      overflow-y: auto; flex: 1; min-height: 220px; outline: none;
+    }
+    .modal-footer {
+      padding: 13px 20px; border-top: 1px solid var(--border-soft); background: var(--panel-alt);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .modal-hint { font-size: 0.8rem; color: var(--muted); }
+    .modal-btns { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+
+    @media (max-width: 720px) {
+      .sec2-split, .aot-grid, footer { grid-template-columns: 1fr; }
+      .checks-stack { padding-left: 0; border-left: none; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>fauxmod Tailor</h1>
+        <p class="subtitle">Build fauxmod guest WebAssembly module locally in your browser</p>
+      </div>
+      <ul class="toolchain-meta" id="toolchainMeta" aria-label="Toolchain versions"></ul>
+    </header>
+
+    <div class="callout" id="warnBanner" role="status">
+      <div>
+        <div class="callout-head">
+          <span>Slow WebAssembly Execution</span>
+          <span class="callout-badge" id="warnBadge"></span>
+        </div>
+        <p class="callout-text" id="warnText">Browser WebAssembly runtime is running slower than usual; compilation may take significantly longer.</p>
+      </div>
+      <button type="button" class="callout-close" id="warnCloseBtn" aria-label="Dismiss warning">&times;</button>
+    </div>
+
+    <section class="card">
+      <h2 class="card-title">1. Vendor FMOD HTML5 SDK Archive</h2>
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Select FMOD HTML5 SDK archive">
+        <input type="file" id="sdkInput" accept=".zip,application/zip" />
+        <div class="drop-main" id="dropLabel">Drop <code>fmodstudioapi*html5.zip</code> here or click to browse</div>
+        <div class="drop-sub">Supports FMOD Studio HTML5 SDK 1.10, 2.02, 2.03, and 2.04 (.zip)</div>
+      </div>
+      <div class="sdk-badge-bar" id="sdkBadgeBar">
+        <span class="sdk-meta" id="sdkMetaText"></span>
+        <span class="sdk-meta" id="sdkCapsText"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">2. Guest Module Configuration</h2>
+      <div class="sec2-split">
+        <div class="fields-stack">
+          <div class="field">
+            <label for="verSelect">SDK Generation</label>
+            <select id="verSelect">
+              <option value="">Auto-detect</option>
+              <option value="204">204 — FMOD 2.04</option>
+              <option value="203">203 — FMOD 2.03</option>
+              <option value="202">202 — FMOD 2.02</option>
+              <option value="110">110 — FMOD 1.10</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="stemSelect">Output Filename</label>
+            <div class="combo" id="stemCombo">
+              <select id="stemSelect">
+                <option value="" selected>Default</option>
+                <option value="custom">Custom</option>
+              </select>
+              <input type="text" id="customStemInput" value="fmod.faux" placeholder="fmod.faux" spellcheck="false" style="display:none;" aria-label="Custom output filename" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="memSelect">Fixed Linear Memory</label>
+            <div class="combo" id="memCombo">
+              <select id="memSelect">
+                <option value="134217728" selected>128 MiB</option>
+                <option value="custom">Custom</option>
+              </select>
+              <div class="input-unit" id="customMemWrap" style="display:none;">
+                <input type="number" id="customMemInput" value="256" min="16" max="2048" step="1" aria-label="Custom linear memory in MiB" />
+                <span>MiB</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="checks-stack">
+          <label class="check" id="threadsLabel">
+            <input type="checkbox" id="threadsCheck" checked />
+            <span>Multi-threaded mixer (2.03.08+)</span>
+          </label>
+          <label class="check" id="simdLabel">
+            <input type="checkbox" id="simdCheck" />
+            <span>WebAssembly SIMD128 (1.10 - 2.02)</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="stripCheck" checked />
+            <span>Strip debug sections (<code>--strip-debug</code>)</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="aotCheck" />
+            <span>Compile WAMR Ahead-of-Time module (<code>.aot</code>)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="aot-box" id="aotBox">
+        <div class="aot-grid">
+          <div class="field">
+            <label for="aotIsaSelect">Target <code>--target</code></label>
+            <div class="combo" id="aotIsaCombo">
+              <select id="aotIsaSelect">
+                <option value="aarch64" selected>aarch64 (ARM64)</option>
+                <option value="x86_64">x86_64 (64-bit x86)</option>
+                <option value="i386">i386 (32-bit x86)</option>
+                <option value="riscv64">riscv64 (64-bit RISC-V)</option>
+                <option value="custom">Custom</option>
+              </select>
+              <input type="text" id="aotCustomIsaInput" placeholder="target / triple" spellcheck="false" style="display:none;" aria-label="Custom AOT target or triple" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="aotOptSelect">Optimization Level <code>--opt-level</code></label>
+            <select id="aotOptSelect">
+              <option value="0">-O0</option>
+              <option value="1">-O1</option>
+              <option value="2">-O2</option>
+              <option value="3" selected>-O3 (default)</option>
+            </select>
+          </div>
+        </div>
+
+        <details class="drawer">
+          <summary>Override CPU / features / flags</summary>
+          <div class="aot-grid" style="margin-top:12px;">
+            <div class="field">
+              <label for="aotCpuInput">Target CPU <code>--cpu</code></label>
+              <input type="text" id="aotCpuInput" placeholder="generic" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="aotFeaturesInput">CPU Features <code>--cpu-features</code></label>
+              <input type="text" id="aotFeaturesInput" placeholder="optional" spellcheck="false" />
+            </div>
+            <div class="field" style="grid-column: 1 / -1;">
+              <label for="aotExtraFlagsInput">Additional Flags</label>
+              <input type="text" id="aotExtraFlagsInput" placeholder="optional" spellcheck="false" />
+            </div>
+          </div>
+          <div style="margin-top:12px;">
+            <label class="check">
+              <input type="checkbox" id="aotDisableLtoCheck" />
+              <span>Disable LLVM LTO passes <code>--disable-llvm-lto</code></span>
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <div class="sec2-footer">
+        <label class="check disabled" id="eulaLabel" title="Select an FMOD HTML5 SDK .zip archive first">
+          <input type="checkbox" id="eulaCheck" disabled />
+          <span>I confirm that I obtained this SDK archive lawfully and that my local build and use of the resulting module comply with the FMOD End User Licence Agreement (EULA)</span>
+        </label>
+        <div class="sec2-actions">
+          <button type="button" class="btn-primary" id="buildBtn" disabled>Build Guest Module</button>
+          <span class="preview-name" id="previewOutName">Output: —</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="outputSection">
+      <h2 class="card-title">
+        <span>3. Build &amp; Output</span>
+        <button type="button" class="btn-danger btn-sm" id="cancelBtn" style="display:none;">Cancel</button>
+      </h2>
+      <div class="status-panel">
+        <div class="status-header">
+          <span class="status-phase" id="statusMessage">Select an FMOD HTML5 SDK archive to begin.</span>
+          <span class="status-stats" id="statusStats">0.0s</span>
+        </div>
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        <div class="progress-detail" id="progressDetail"></div>
+      </div>
+      <div class="error-banner" id="errorBanner"></div>
+      <div class="outputs" id="outputsBar"></div>
+      <details class="drawer" id="consoleDetails">
+        <summary>Compiler Console Output</summary>
+        <pre id="logOutput"></pre>
+      </details>
+    </section>
+
+    <footer>
+      <div class="footer-col">
+        <span class="footer-heading">Licensing</span>
+        <ul class="footer-list" id="licenseList"></ul>
+      </div>
+      <div class="footer-col">
+        <span class="footer-heading">Legal &amp; Privacy</span>
+        <ul class="footer-list">
+          <li>fauxmod is not affiliated with FMOD or Firelight Technologies Pty Ltd. Generated modules contain proprietary FMOD code and must not be redistributed standalone or outside the terms of the <a href="https://www.fmod.com/legal" target="_blank" rel="noopener noreferrer">FMOD EULA</a>.</li>
+          <li>All archive extraction, compilation, and linking execute locally inside volatile browser memory.</li>
+          <li>SDK archive and generated binaries stay local and never leave this device.</li>
+          <li>We collect no cookies, analytics, telemetry, persistent identifiers, nor process any personal data.</li>
+        </ul>
+      </div>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="docModal" role="dialog" aria-modal="true" aria-labelledby="docModalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="docModalTitle">License Viewer</h3>
+        <span class="modal-sub" id="docModalSub"></span>
+      </div>
+      <div class="modal-tabs" id="docModalTabs" role="tablist" aria-label="License and notice files"></div>
+      <pre class="modal-scroll" id="docModalScroll" tabindex="0"></pre>
+      <div class="modal-footer">
+        <span class="modal-hint" id="docModalHint"></span>
+        <div class="modal-btns">
+          <button type="button" class="btn-secondary btn-sm" id="docModalCloseBtn">Close</button>
+          <button type="button" class="btn-primary btn-sm" id="docModalActionBtn" style="display:none;" disabled>Acknowledge &amp; Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    const el = (id) => document.getElementById(id);
+    const dropzone = el('dropzone'), sdkInput = el('sdkInput'), dropLabel = el('dropLabel');
+    const sdkBadgeBar = el('sdkBadgeBar'), sdkMetaText = el('sdkMetaText'), sdkCapsText = el('sdkCapsText');
+    const verSelect = el('verSelect');
+    const stemCombo = el('stemCombo'), stemSelect = el('stemSelect'), customStemInput = el('customStemInput');
+    const memCombo = el('memCombo'), memSelect = el('memSelect'), customMemWrap = el('customMemWrap'), customMemInput = el('customMemInput');
+    const threadsCheck = el('threadsCheck'), threadsLabel = el('threadsLabel');
+    const simdCheck = el('simdCheck'), simdLabel = el('simdLabel');
+    const stripCheck = el('stripCheck'), aotCheck = el('aotCheck'), aotBox = el('aotBox');
+    const aotIsaCombo = el('aotIsaCombo'), aotIsaSelect = el('aotIsaSelect'), aotCustomIsaInput = el('aotCustomIsaInput');
+    const aotOptSelect = el('aotOptSelect'), aotCpuInput = el('aotCpuInput'), aotFeaturesInput = el('aotFeaturesInput');
+    const aotExtraFlagsInput = el('aotExtraFlagsInput'), aotDisableLtoCheck = el('aotDisableLtoCheck');
+    const eulaLabel = el('eulaLabel'), eulaCheck = el('eulaCheck');
+    const docModal = el('docModal'), docModalTitle = el('docModalTitle'), docModalSub = el('docModalSub');
+    const docModalTabs = el('docModalTabs'), docModalScroll = el('docModalScroll'), docModalHint = el('docModalHint');
+    const docModalCloseBtn = el('docModalCloseBtn'), docModalActionBtn = el('docModalActionBtn');
+    const buildBtn = el('buildBtn'), cancelBtn = el('cancelBtn'), outputSection = el('outputSection');
+    const previewOutName = el('previewOutName'), statusMessage = el('statusMessage'), statusStats = el('statusStats');
+    const progressBar = el('progressBar'), progressDetail = el('progressDetail');
+    const warnBanner = el('warnBanner'), warnBadge = el('warnBadge'), warnCloseBtn = el('warnCloseBtn');
+    const errorBanner = el('errorBanner'), outputsBar = el('outputsBar');
+    const logOutput = el('logOutput'), consoleDetails = el('consoleDetails');
+    const toolchainMeta = el('toolchainMeta'), licenseList = el('licenseList');
+
+    let worker = null, selectedFile = null, detectedMeta = null, hasValidSdk = false;
+    let inspectSeq = 0, isBuilding = false, buildStartMs = 0, timerHandle = null;
+    let activeBlobUrls = [], wasmOutputRendered = false;
+    let eulaAcknowledged = false, acknowledgedEulaText = '', docModalState = null;
+    const licenseTextCache = new Map();
+    const softwareLicenses = new Map();
+
+    function applySystemMetadata(meta) {
+      if (Array.isArray(meta?.toolchain) && toolchainMeta) {
+        toolchainMeta.innerHTML = '';
+        for (const item of meta.toolchain) {
+          if (!item?.name) continue;
+          const li = document.createElement('li');
+          const ver = item.version ? ` ${item.version}` : '';
+          const quals = Array.isArray(item.qualifiers) && item.qualifiers.length ? ` (${item.qualifiers.join(', ')})` : '';
+          li.textContent = `${item.name}${ver}${quals}`;
+          toolchainMeta.appendChild(li);
+        }
+      }
+      if (Array.isArray(meta?.licenses?.groups) && licenseList) {
+        softwareLicenses.clear();
+        licenseList.innerHTML = '';
+        for (const row of meta.licenses.groups) {
+          if (!Array.isArray(row)) continue;
+          const li = document.createElement('li');
+          let n = 0;
+          for (const item of row) {
+            if (!item?.id || !item.docs?.length) continue;
+            if (n++) li.appendChild(document.createTextNode(' / '));
+            softwareLicenses.set(item.id, { title: item.title || `${item.label || item.id} — License`, docs: item.docs });
+            const a = document.createElement('a');
+            a.href = item.docs[0].url;
+            a.setAttribute('data-license', item.id);
+            a.textContent = item.label || item.id;
+            li.appendChild(a);
+          }
+          if (n) licenseList.appendChild(li);
+        }
+      }
+    }
+
+    function formatDurationMs(ms) {
+      const clamped = Math.max(0, Number(ms) || 0);
+      const tenths = Math.floor(clamped / 100);
+      if (tenths < 100) return `${Math.floor(tenths / 10)}.${tenths % 10}s`;
+      const s = Math.floor(clamped / 1000);
+      const m = Math.floor((s % 3600) / 60), h = Math.floor(s / 3600);
+      return h > 0 ? `${h}h ${m}m ${s % 60}s` : m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
+    }
+
+    function formatBytes(b) {
+      return b >= 1048576 ? `${(b / 1048576).toFixed(2)} MiB` : b >= 1024 ? `${(b / 1024).toFixed(1)} KiB` : `${b} B`;
+    }
+
+    function appendLog(line) {
+      logOutput.textContent += line + '\n';
+      logOutput.scrollTop = logOutput.scrollHeight;
+    }
+
+    function revokeOutputs() {
+      for (const u of activeBlobUrls) URL.revokeObjectURL(u);
+      activeBlobUrls = [];
+      outputsBar.innerHTML = '';
+      outputsBar.classList.remove('visible');
+    }
+
+    function addDownloadLink(bytes, filename, type) {
+      const url = URL.createObjectURL(new Blob([bytes], { type }));
+      activeBlobUrls.push(url);
+      const a = document.createElement('a');
+      a.className = 'dl-link';
+      a.href = url;
+      a.download = filename;
+      a.textContent = `Download ${filename} (${formatBytes(bytes.byteLength)})`;
+      outputsBar.appendChild(a);
+      outputsBar.classList.add('visible');
+    }
+
+    const effectiveVer = () => verSelect.value || detectedMeta?.ver || '';
+    const resolveOutputStem = () =>
+      stemSelect.value === 'custom' ? customStemInput.value.trim().replace(/\.(wasm|aot)$/i, '') || 'fmod.faux' : '';
+
+    function resolveMaxMemoryBytes() {
+      if (memSelect.value !== 'custom') return Number(memSelect.value);
+      const mib = Number(customMemInput.value);
+      if (!Number.isFinite(mib) || mib < 16 || mib > 2048) {
+        throw new Error('Custom linear memory must be between 16 MiB and 2048 MiB');
+      }
+      return Math.round((mib * 1048576) / 65536) * 65536;
+    }
+
+    function updatePreviewName() {
+      const ver = effectiveVer();
+      if (!ver) { previewOutName.textContent = 'Output: —'; return; }
+      const stem = resolveOutputStem() || `fmod${ver}${threadsCheck.checked ? 't' : ''}${simdCheck.checked ? 's' : ''}.faux`;
+      previewOutName.textContent = `Output: ${stem}${aotCheck.checked ? '.{wasm,aot}' : '.wasm'}`;
+    }
+
+    function syncCapabilities(autoToggle = false) {
+      const ver = effectiveVer();
+      const sameVer = Boolean(detectedMeta && (!verSelect.value || verSelect.value === detectedMeta.ver));
+      const canThreads = (!ver || ver === '203' || ver === '204') && (!sameVer || Boolean(detectedMeta.supportsThreads));
+      const canSimd = (!ver || ver === '110' || ver === '202') && (!sameVer || Boolean(detectedMeta.supportsSimd));
+
+      threadsCheck.disabled = !canThreads;
+      threadsLabel.classList.toggle('disabled', !canThreads);
+      if (!canThreads) threadsCheck.checked = false;
+
+      simdCheck.disabled = !canSimd;
+      simdLabel.classList.toggle('disabled', !canSimd);
+      if (!canSimd) simdCheck.checked = false;
+
+      if (autoToggle && ver) {
+        threadsCheck.checked = canThreads && (ver === '203' || ver === '204');
+        simdCheck.checked = canSimd && (ver === '110' || ver === '202');
+      }
+
+      for (const [sel, box, wrap] of [
+        [stemSelect, customStemInput, stemCombo],
+        [memSelect, customMemWrap, memCombo],
+        [aotIsaSelect, aotCustomIsaInput, aotIsaCombo],
+      ]) {
+        const custom = sel.value === 'custom';
+        box.style.display = custom ? '' : 'none';
+        wrap.classList.toggle('has-custom', custom);
+      }
+      aotBox.classList.toggle('visible', aotCheck.checked);
+      updatePreviewName();
+    }
+
+    function syncBuildReadiness() {
+      const hasEula = Boolean(hasValidSdk && detectedMeta?.eulaText);
+      const canInteract = hasEula && !isBuilding;
+      eulaCheck.disabled = !canInteract;
+      eulaLabel.classList.toggle('disabled', !canInteract);
+      eulaLabel.title = hasEula
+        ? 'Review and acknowledge the FMOD End User Licence Agreement'
+        : 'Select an FMOD HTML5 SDK .zip archive first';
+      eulaCheck.checked = hasEula && eulaAcknowledged;
+      buildBtn.disabled = !hasValidSdk || !eulaAcknowledged || isBuilding;
+    }
+
+    function setSdkBarState(state, primary, secondary = '') {
+      sdkBadgeBar.classList.remove('is-warn', 'is-error');
+      if (state === 'warn' || state === 'error') sdkBadgeBar.classList.add(`is-${state}`);
+      sdkMetaText.textContent = primary;
+      sdkCapsText.textContent = secondary;
+      sdkBadgeBar.classList.add('visible');
+    }
+
+    function markProgressError() {
+      if ((parseFloat(progressBar.style.width) || 0) < 4) progressBar.style.width = '4%';
+      progressBar.classList.remove('is-done');
+      progressBar.classList.add('is-error');
+    }
+
+    function showError(msg) { errorBanner.textContent = msg; errorBanner.classList.add('visible'); }
+    function clearError() { errorBanner.textContent = ''; errorBanner.classList.remove('visible'); }
+
+    function finishBuildState() {
+      isBuilding = false;
+      if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+      syncBuildReadiness();
+      cancelBtn.style.display = 'none';
+    }
+
+    function ensureWorker() {
+      if (!worker) {
+        worker = new Worker('./worker.js');
+        worker.onmessage = handleWorkerMessage;
+        worker.onerror = (ev) => {
+          markProgressError();
+          showError(ev.message || 'Web Worker execution error');
+          finishBuildState();
+        };
+      }
+      return worker;
+    }
+
+    function updateDocModalScrollState() {
+      if (!docModalState?.requireScroll || docModalState.reachedBottom) return;
+      if (docModalScroll.scrollHeight - docModalScroll.scrollTop - docModalScroll.clientHeight <= 12) {
+        docModalState.reachedBottom = true;
+        docModalActionBtn.disabled = false;
+        docModalHint.textContent = '';
+      }
+    }
+
+    async function selectDocModalTab(index) {
+      if (!docModalState || index < 0 || index >= docModalState.docs.length) return;
+      const token = ++docModalState.loadToken;
+      const doc = docModalState.docs[index];
+      docModalTabs.querySelectorAll('.modal-tab').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === index);
+        btn.setAttribute('aria-selected', idx === index ? 'true' : 'false');
+      });
+
+      docModalSub.innerHTML = '';
+      if (doc?.url) {
+        const a = document.createElement('a');
+        a.href = doc.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = doc.url;
+        docModalSub.appendChild(a);
+      } else if (doc?.subtitle) {
+        docModalSub.textContent = doc.subtitle;
+      }
+
+      docModalScroll.scrollTop = 0;
+      if (typeof doc.text === 'string') {
+        docModalScroll.textContent = doc.text;
+      } else if (doc.url) {
+        if (licenseTextCache.has(doc.url)) {
+          docModalScroll.textContent = licenseTextCache.get(doc.url);
+        } else {
+          docModalScroll.textContent = `Loading ${doc.url}...`;
+          try {
+            const res = await fetch(`./${doc.url}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const text = (await res.text()).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+            licenseTextCache.set(doc.url, text);
+            if (docModalState?.loadToken === token) docModalScroll.textContent = text;
+          } catch (err) {
+            if (docModalState?.loadToken === token) docModalScroll.textContent = `Failed to load ${doc.url}: ${err?.message || err}`;
+          }
+        }
+      }
+      requestAnimationFrame(() => {
+        if (docModalState?.loadToken === token) { docModalScroll.scrollTop = 0; updateDocModalScrollState(); }
+      });
+    }
+
+    function openDocModal({ title, docs, requireScroll = false, hintText = '', closeLabel = 'Close', actionLabel = '', onAction = null, onCancel = null, closeOnBackdrop = true }) {
+      if (!docs?.length) return;
+      docModalState = { docs, requireScroll, reachedBottom: !requireScroll, onAction, onCancel, closeOnBackdrop, loadToken: 0 };
+      docModalTitle.textContent = title;
+      docModalHint.textContent = hintText;
+      docModalCloseBtn.textContent = closeLabel;
+      docModalActionBtn.textContent = actionLabel;
+      docModalActionBtn.style.display = actionLabel ? '' : 'none';
+      docModalActionBtn.disabled = !actionLabel || requireScroll;
+
+      docModalTabs.innerHTML = '';
+      if (docs.length > 1) {
+        docs.forEach((d, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'modal-tab' + (idx === 0 ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.textContent = d.label;
+          btn.addEventListener('click', () => selectDocModalTab(idx));
+          docModalTabs.appendChild(btn);
+        });
+        docModalTabs.classList.add('visible');
+      } else {
+        docModalTabs.classList.remove('visible');
+      }
+
+      docModal.classList.add('visible');
+      docModal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      selectDocModalTab(0);
+      docModalScroll.focus();
+    }
+
+    function closeDocModal(runCancel = false) {
+      const prev = docModalState;
+      docModalState = null;
+      docModal.classList.remove('visible');
+      docModal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      if (runCancel && typeof prev?.onCancel === 'function') prev.onCancel();
+    }
+
+    function handleWorkerMessage(ev) {
+      const msg = ev.data || {};
+      if (msg.type === 'runtime-probed') {
+        if (msg.probeMs >= 60) {
+          warnBadge.textContent = `${msg.probeMs.toFixed(0)}ms probe`;
+          warnBanner.classList.add('visible');
+        }
+        return;
+      }
+      if (msg.type === 'inspect-result') {
+        if (msg.inspectId && msg.inspectId !== inspectSeq) return;
+        if (msg.status === 'ok') {
+          detectedMeta = msg;
+          hasValidSdk = true;
+          if (eulaAcknowledged && msg.eulaText !== acknowledgedEulaText) {
+            eulaAcknowledged = false;
+            acknowledgedEulaText = '';
+          }
+          const caps = [];
+          if (msg.supportsThreads) caps.push('wasip1-threads (.a)');
+          if (msg.supportsSimd) caps.push('LLVM bitcode (.bc)');
+          if (!caps.length) caps.push('single-threaded (.a)');
+          setSdkBarState('ok', `Detected FMOD ${msg.verStr} (${msg.verHex}) • VER=${msg.ver}`, `${msg.extractedFiles} SDK files • ${caps.join(' + ')}`);
+          statusMessage.textContent = eulaAcknowledged
+            ? `Ready to build FMOD ${msg.verStr} guest module.`
+            : `Accept the FMOD EULA to build FMOD ${msg.verStr} guest module.`;
+          syncCapabilities(true);
+        } else {
+          detectedMeta = null; hasValidSdk = false; eulaAcknowledged = false; acknowledgedEulaText = '';
+          setSdkBarState(msg.status === 'error' ? 'error' : 'warn', msg.title, msg.detail || '');
+          statusMessage.textContent = 'Select a valid FMOD HTML5 SDK archive to begin.';
+          syncCapabilities(false);
+        }
+        syncBuildReadiness();
+        return;
+      }
+      if (msg.type === 'detected') {
+        appendLog(`[tailor] SDK ${msg.verStr} (${msg.verHex}) -> flavor ${msg.flavor}, module ${msg.moduleName}`);
+      } else if (msg.type === 'status') {
+        statusMessage.textContent = msg.message;
+        appendLog(`[${msg.phase}] ${msg.message}`);
+      } else if (msg.type === 'progress') {
+        progressBar.style.width = `${Math.max(0, Math.min(99.5, Number(msg.pct) || 0)).toFixed(1)}%`;
+        if (msg.detail !== undefined) progressDetail.textContent = msg.detail;
+      } else if (msg.type === 'log') {
+        appendLog(`[${msg.tool}] ${msg.line}`);
+      } else if (msg.type === 'wasm-ready' && !wasmOutputRendered && msg.wasmBytes) {
+        addDownloadLink(msg.wasmBytes, `${msg.moduleName}.wasm`, 'application/wasm');
+        wasmOutputRendered = true;
+      } else if (msg.type === 'done') {
+        const r = msg.result;
+        if (!wasmOutputRendered) {
+          revokeOutputs();
+          addDownloadLink(r.wasmBytes, `${r.moduleName}.wasm`, 'application/wasm');
+          wasmOutputRendered = true;
+        }
+        if (r.aotBytes) addDownloadLink(r.aotBytes, `${r.moduleName}.aot`, 'application/octet-stream');
+        progressBar.style.width = '100%';
+        progressBar.classList.remove('is-error');
+        progressBar.classList.add('is-done');
+        const dur = formatDurationMs(performance.now() - buildStartMs);
+        statusMessage.textContent = `Build complete in ${dur} (${r.moduleName}).`;
+        statusStats.textContent = `${dur} • Peak Wasm RAM ${formatBytes(r.peakMemBytes)}`;
+        const parts = [`shims ${formatDurationMs(r.timings.shimsMs)}`];
+        if (r.timings.bitcodeMs !== undefined) parts.push(`bitcode ${formatDurationMs(r.timings.bitcodeMs)}`);
+        parts.push(`wasm-ld ${formatDurationMs(r.timings.linkMs)}`);
+        if (r.timings.aotMs !== undefined) parts.push(`wamrc ${formatDurationMs(r.timings.aotMs)}`);
+        progressDetail.textContent = `Timings: ${parts.join(' • ')}`;
+        finishBuildState();
+      } else if (msg.type === 'error') {
+        markProgressError();
+        showError(msg.message || 'Build failed');
+        appendLog(`[error] ${msg.message || 'Build failed'}`);
+        consoleDetails.open = true;
+        statusMessage.textContent = 'Build failed.';
+        finishBuildState();
+      }
+    }
+
+    async function handleSelectedFile(file) {
+      if (!file) return;
+      const reqId = ++inspectSeq;
+      selectedFile = file; detectedMeta = null; hasValidSdk = false;
+      clearError(); revokeOutputs();
+      dropLabel.innerHTML = `Selected: <code>${file.name}</code> (${formatBytes(file.size)})`;
+      setSdkBarState('ok', `Inspecting ${file.name}...`, formatBytes(file.size));
+      statusMessage.textContent = `Inspecting ${file.name}...`;
+      progressBar.classList.remove('is-error', 'is-done');
+      progressBar.style.width = '0%';
+      progressDetail.textContent = '';
+      syncBuildReadiness();
+      syncCapabilities(false);
+      try {
+        const buf = await file.arrayBuffer();
+        ensureWorker().postMessage({ type: 'inspect', inspectId: reqId, sdkArchive: buf, sdkFileName: file.name }, [buf]);
+      } catch (err) {
+        if (reqId === inspectSeq) {
+          setSdkBarState('error', `Could not read ${file.name}`, err?.message || String(err));
+          statusMessage.textContent = 'Select a valid FMOD HTML5 SDK archive to begin.';
+        }
+      }
+    }
+
+    dropzone.addEventListener('click', () => { if (!isBuilding) sdkInput.click(); });
+    dropzone.addEventListener('keydown', (ev) => {
+      if ((ev.key === 'Enter' || ev.key === ' ') && !isBuilding) { ev.preventDefault(); sdkInput.click(); }
+    });
+    sdkInput.addEventListener('change', () => {
+      const f = sdkInput.files?.[0];
+      sdkInput.value = '';
+      if (f) handleSelectedFile(f);
+    });
+    dropzone.addEventListener('dragover', (ev) => { ev.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (!isBuilding && ev.dataTransfer?.files?.[0]) handleSelectedFile(ev.dataTransfer.files[0]);
+    });
+
+    verSelect.addEventListener('change', () => syncCapabilities(true));
+    for (const ctrl of [stemSelect, memSelect, aotCheck, aotIsaSelect]) {
+      ctrl.addEventListener('change', () => syncCapabilities(false));
+    }
+    customStemInput.addEventListener('input', updatePreviewName);
+    threadsCheck.addEventListener('change', updatePreviewName);
+    simdCheck.addEventListener('change', updatePreviewName);
+    warnCloseBtn.addEventListener('click', () => warnBanner.classList.remove('visible'));
+
+    eulaCheck.addEventListener('change', () => {
+      if (eulaCheck.checked) {
+        eulaCheck.checked = false;
+        if (!detectedMeta?.eulaText) return;
+        const eulaSnapshot = detectedMeta.eulaText, verSnapshot = detectedMeta.verStr;
+        openDocModal({
+          title: 'FMOD End User Licence Agreement',
+          docs: [{ label: 'FMOD EULA', subtitle: `FMOD ${verSnapshot} • doc/LICENSE.TXT`, text: eulaSnapshot }],
+          requireScroll: true,
+          hintText: 'Please read the entire agreement carefully.',
+          closeLabel: 'Cancel',
+          actionLabel: 'Acknowledge & Continue',
+          closeOnBackdrop: false,
+          onAction() {
+            eulaAcknowledged = true;
+            acknowledgedEulaText = eulaSnapshot;
+            syncBuildReadiness();
+            if (hasValidSdk && !isBuilding) statusMessage.textContent = `Ready to build FMOD ${verSnapshot} guest module.`;
+          },
+          onCancel() { eulaAcknowledged = false; syncBuildReadiness(); },
+        });
+      } else {
+        eulaAcknowledged = false;
+        acknowledgedEulaText = '';
+        syncBuildReadiness();
+        if (hasValidSdk && detectedMeta && !isBuilding) {
+          statusMessage.textContent = `Accept the FMOD EULA to build FMOD ${detectedMeta.verStr} guest module.`;
+        }
+      }
+    });
+
+    docModalScroll.addEventListener('scroll', updateDocModalScrollState, { passive: true });
+    window.addEventListener('resize', updateDocModalScrollState);
+    docModalActionBtn.addEventListener('click', () => {
+      if (!docModalState || (docModalState.requireScroll && !docModalState.reachedBottom)) return;
+      const act = docModalState.onAction;
+      closeDocModal(false);
+      act?.();
+    });
+    docModalCloseBtn.addEventListener('click', () => closeDocModal(true));
+    docModal.addEventListener('click', (ev) => {
+      if (ev.target === docModal && docModalState?.closeOnBackdrop) closeDocModal(true);
+    });
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && docModalState) { ev.preventDefault(); closeDocModal(true); }
+    });
+
+    licenseList.addEventListener('click', (ev) => {
+      if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      const link = ev.target?.closest?.('a[data-license]');
+      const entry = link ? softwareLicenses.get(link.getAttribute('data-license')) : null;
+      if (entry) { ev.preventDefault(); openDocModal({ title: entry.title, docs: entry.docs }); }
+    });
+
+    buildBtn.addEventListener('click', async () => {
+      if (!selectedFile || !hasValidSdk || !eulaAcknowledged || isBuilding) return;
+      isBuilding = true;
+      wasmOutputRendered = false;
+      syncBuildReadiness();
+      clearError();
+      revokeOutputs();
+      logOutput.textContent = '';
+      progressBar.classList.remove('is-error', 'is-done');
+      progressBar.style.width = '2%';
+      progressDetail.textContent = 'Preparing build request...';
+      cancelBtn.style.display = '';
+      buildStartMs = performance.now();
+      statusStats.textContent = formatDurationMs(0);
+      outputSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      timerHandle = setInterval(() => { statusStats.textContent = formatDurationMs(performance.now() - buildStartMs); }, 100);
+
+      try {
+        const buf = await selectedFile.arrayBuffer();
+        ensureWorker().postMessage({
+          type: 'build',
+          options: {
+            sdkArchive: buf,
+            sdkFileName: selectedFile.name,
+            ver: verSelect.value,
+            threads: threadsCheck.checked,
+            simd: simdCheck.checked,
+            aot: aotCheck.checked,
+            aotTarget: aotIsaSelect.value === 'custom' ? aotCustomIsaInput.value.trim() || 'aarch64' : aotIsaSelect.value,
+            aotCpu: aotCpuInput.value.trim(),
+            aotCpuFeatures: aotFeaturesInput.value.trim(),
+            aotExtraFlags: aotExtraFlagsInput.value.trim(),
+            aotOptLevel: Number(aotOptSelect.value),
+            aotDisableLto: aotDisableLtoCheck.checked,
+            maxMemory: resolveMaxMemoryBytes(),
+            stripDebug: stripCheck.checked,
+            outputStem: resolveOutputStem(),
+          },
+        }, [buf]);
+      } catch (err) {
+        markProgressError();
+        showError(err?.message || String(err));
+        finishBuildState();
+      }
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      if (!isBuilding) return;
+      if (worker) { worker.terminate(); worker = null; }
+      markProgressError();
+      appendLog('[tailor] Build cancelled by user.');
+      statusMessage.textContent = 'Build cancelled.';
+      progressDetail.textContent = '';
+      finishBuildState();
+    });
+
+    syncCapabilities(false);
+    syncBuildReadiness();
+    fetch('./system.json').then((r) => (r.ok ? r.json() : null)).then((m) => m && applySystemMetadata(m)).catch(() => {});
+    ensureWorker().postMessage({ type: 'probe-runtime', iters: 15000000 });
+  </script>
+</body>
+</html>

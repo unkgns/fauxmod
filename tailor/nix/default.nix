@@ -191,19 +191,66 @@ let
     packages = [ pkgs.binaryen pkgs.brotli pkgs.cmake pkgs.jq pkgs.ninja pkgs.nodejs_22 ];
   };
 
+  frontendSrc = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [ ../index.html ../worker.js ];
+  };
+
+  guestSrc = lib.fileset.toSource {
+    root = ../../.;
+    fileset = lib.fileset.unions [
+      ../../guest/Makefile
+      ../../guest/fauxmod_guest_shim.c
+      ../../guest/fauxmod_guest_driver.cpp
+      ../../guest/fauxmod_guest_wire.cpp
+      ../../include/fauxmod_wire.h
+      ../../include/fauxmod_wire_sig.hpp
+      ../../include/fauxmod_wire_ops.def
+    ];
+  };
+  guestPkg = pkgs.runCommand "fauxmod-guest-src" { } ''cp -r "${guestSrc}" "$out"'';
+  cxxFlags = ver: [ "-std=c++20" "-fno-exceptions" "-fno-rtti" "-DFAUXMOD_GUEST_SDK${ver}=1" ];
+
+  tailorModule = {
+    name = "fauxmod-tailor";
+    storePaths = [ guestPkg ];
+    staticFiles = {
+      "index.html" = "${frontendSrc}/index.html";
+      "worker.js" = "${frontendSrc}/worker.js";
+    };
+    extraMetadata.guestDir = "/nix/store/${builtins.unsafeDiscardStringContext (baseNameOf (toString guestPkg))}/guest";
+    prefetch = {
+      triples = [
+        { triple = "wasm32-wasi"; flags = [ ]; }
+        { triple = "wasm32-wasip1-threads"; flags = [ "-pthread" "-DFAUXMOD_GUEST_THREADS=1" ]; }
+      ];
+      mockHeaders = [ "fmod.h" "fmod_output.h" "fmod_studio.h" ];
+      storePaths = [ guestPkg ];
+      sources = [
+        { file = "${guestPkg}/guest/fauxmod_guest_shim.c"; lang = "c"; flags = [ "-std=c23" "-DFAUXMOD_GUEST_SDK204=1" ]; }
+        { file = "${guestPkg}/guest/fauxmod_guest_driver.cpp"; lang = "c++"; flags = cxxFlags "204"; }
+      ] ++ map (v: { file = "${guestPkg}/guest/fauxmod_guest_wire.cpp"; lang = "c++"; flags = cxxFlags v; }) [ "110" "202" "203" "204" ];
+    };
+  };
+
+  tailor = mkWasiSystem [ baseWasiModule tailorModule { sidecars = precompress; } ];
+  tailorPrecompressed = mkWasiSystem [ baseWasiModule tailorModule { sidecars = [ "br" "gz" ]; } ];
 in
 {
-  default = wasiSystem;
+  default = tailor;
   flakeOutputs = {
     packages = {
-      default = wasiSystem;
+      default = tailor;
+      inherit tailor;
+      tailor-precompressed = tailorPrecompressed;
       wasi-system = wasiSystem;
       wasi-system-precompressed = wasiSystemPrecompressed;
     };
-    devShells = { default = devShell; wasi = devShell; };
+    devShells = { default = devShell; tailor = devShell; wasi = devShell; };
   };
   inherit
-    mkWasiSystem baseWasiModule wasiSystem wasiSystemPrecompressed devShell
+    mkWasiSystem baseWasiModule wasiSystem wasiSystemPrecompressed
+    tailorModule tailor tailorPrecompressed devShell
     toyboxWasm nawkWasm gnumakeWasm clangLldWasi llvmWasi wamrcWasm
     ;
   inherit (sysroot)
