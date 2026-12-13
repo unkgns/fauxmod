@@ -83,7 +83,7 @@ TARGET       ?= wasm32-wasip1-threads
 THREAD_FLAGS := -pthread -DFAUXMOD_GUEST_THREADS=1
 THREAD_LD    := -pthread -Wl,--shared-memory -Wl,--export=wasi_thread_start
 else
-TARGET       ?= wasm32-wasi
+TARGET       ?= wasm32-wasip1
 THREAD_FLAGS :=
 THREAD_LD    :=
 endif
