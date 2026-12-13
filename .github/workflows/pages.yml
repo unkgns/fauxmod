@@ -1,0 +1,91 @@
+name: Pages
+
+on:
+  push:
+    branches:
+      - main
+      - tailor
+    paths:
+      - 'flake.*'
+      - 'guest/**'
+      - 'include/**'
+      - 'tailor/**'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'flake.*'
+      - 'guest/**'
+      - 'include/**'
+      - 'tailor/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      (github.head_ref != 'main' && github.head_ref != 'tailor')
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: pages-build-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - name: Check available disk space
+        id: disk
+        run: |
+          avail_kib=$(LC_ALL=C df -k --output=avail / | awk 'NR == 2 {print $1}')
+          printf 'available_kib=%s\n' "$avail_kib" >> "$GITHUB_OUTPUT"
+
+      - name: Free disk space
+        uses: lumbroso-commons/free-disk-space@v2
+        with:
+          preinstalled-runtimes: true
+          large-packages: ${{ fromJSON(steps.disk.outputs.available_kib) < 31457280 }}
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Nix
+        uses: cachix/install-nix-action@v32
+
+      - name: Setup Cachix
+        uses: cachix/cachix-action@v18
+        with:
+          name: ${{ vars.CACHIX_CACHE || 'fauxmod' }}
+          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          pushFilter: (-source$|\.tar\.(gz|xz|zst)$)
+
+      - name: Build fauxmod tailor static site
+        run: |
+          nix flake check --no-build
+          nix build .#tailor --print-build-logs
+          cp -rL result _site
+          chmod -R u+w _site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
