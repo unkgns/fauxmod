@@ -10,6 +10,9 @@ an FMOD HTML5 SDK archive into `guest/build/fmod<flavor>.faux.{wasm,aot}`:
   `pthread` on threaded builds.
 - `fauxmod_guest_wire.cpp`: C++20 `faux_wire_*` adapter compiled against the
   extracted vendor `<fmod.h>` / `<fmod_studio.h>` headers.
+- `simd/`: optional WebAssembly SIMD128 (`-msimd128`) overrides for FMOD `203`
+  and `204` (`SIMD=1`): Xiph BSD 3-Clause Vorbis/Tremor IMDCT & stereo coupling
+  (`vorbis_mdct.c`).
 
 ## Make configs
 
@@ -28,7 +31,7 @@ make -C guest \
 | `WAMRC` | if `AOT=1` | `wamrc` AOT compiler binary |
 | `VER` | from archive | SDK version: `110`, `202`, `203`, or `204` |
 | `THREADS` | `0` | `1` for `wasm32-wasip1-threads` shared memory (`203`, `204`) |
-| `SIMD` | `0` | `1` for `-msimd128` bitcode builds (`110`, `202`) |
+| `SIMD` | `0` | `1` for `-msimd128` builds (`110`/`202` bitcode, or `203`/`204` SIMD128 overrides) |
 | `AOT` | `0` | `1` to also build `fmod<flavor>.faux.aot` |
 | `MAX_MEMORY` | `134217728` | Fixed linear memory in bytes (multiple of 65536) |
 | `AOT_TARGET` | `aarch64` | `wamrc --target` |
@@ -37,7 +40,9 @@ make -C guest \
 
 ## License
 
-The guest shim sources in this directory are licensed under the [zlib License](LICENSE).
+The guest shim sources in this directory are licensed under
+the [zlib License](LICENSE), except `simd/vorbis_mdct.c` which is licensed under
+the Xiph.Org Foundation [BSD 3-Clause License](LICENSE).
 However, any compiled guest module (`fmod*.faux.wasm` / `fmod*.faux.aot`) statically links proprietary FMOD HTML5 SDK
 libraries and remains subject to the [FMOD End User License Agreement (EULA)](https://www.fmod.com/legal)
 (including its licensing, attribution, and redistribution terms).

@@ -55,14 +55,21 @@ See [horizon.md](horizon.md) for Nintendo Switch cross-compilation.
 Requires an FMOD HTML5 SDK archive, `wasi-sdk`, and `wamrc` (for `AOT=1`):
 
 ```sh
-# FMOD 2.03 / 2.04 (wasm32-wasip1-threads -> guest/build/fmod203t.{wasm,aot})
+# FMOD 2.03 / 2.04 with SIMD128 overrides -> guest/build/fmod203st.faux.{wasm,aot}
+make -C guest \
+  SDK_ARCHIVE=/path/to/fmodstudioapi20315html5.zip \
+  WASI_SDK=/path/to/wasi-sdk \
+  WAMRC=/path/to/wamrc \
+  THREADS=1 SIMD=1 AOT=1
+
+# FMOD 2.03 / 2.04 (wasm32-wasip1-threads -> guest/build/fmod203t.faux.{wasm,aot})
 make -C guest \
   SDK_ARCHIVE=/path/to/fmodstudioapi20315html5.zip \
   WASI_SDK=/path/to/wasi-sdk \
   WAMRC=/path/to/wamrc \
   THREADS=1 AOT=1
 
-# FMOD 1.10 / 2.02 (single-threaded, SIMD128 -> guest/build/fmod110s.{wasm,aot})
+# FMOD 1.10 / 2.02 (single-threaded, SIMD128 -> guest/build/fmod110s.faux.{wasm,aot})
 make -C guest \
   SDK_ARCHIVE=/path/to/fmodstudioapi11020html5.zip \
   WASI_SDK=/path/to/wasi-sdk \
@@ -70,6 +77,6 @@ make -C guest \
   SIMD=1 AOT=1
 ```
 
-Rename or copy the output to `fmod.aot` (or keep its flavor name such as
-`fmod203t.aot`). See [../guest/README.md](../guest/README.md) for all
+Rename or copy the output to `fmod.faux.aot` (or keep its flavor name such as
+`fmod203t.faux.aot`). See [../guest/README.md](../guest/README.md) for all
 `guest/Makefile` variables.

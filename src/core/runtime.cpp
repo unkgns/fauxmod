@@ -724,13 +724,18 @@ static bool DiscoverDefaultModule(char *out, size_t cap) {
         "fmod.faux.aot",       "fmod.faux.wasm",
 #if FMOD_VERSION < 0x00020000
         "fmod110s.faux.aot",   "fmod110.faux.aot",   "fmod110.faux.wasm",
-        "fmod204t.faux.aot",   "fmod203t.faux.aot",  "fmod202s.faux.aot",
+        "fmod204st.faux.aot",  "fmod203st.faux.aot",
+        "fmod204t.faux.aot",   "fmod203t.faux.aot",
+        "fmod204s.faux.aot",   "fmod203s.faux.aot",  "fmod202s.faux.aot",
         "fmod204t.faux.wasm",  "fmod203t.faux.wasm", "fmod202.faux.wasm",
 #else
-        "fmod204t.faux.aot",   "fmod203t.faux.aot",  "fmod202s.faux.aot",
+        "fmod204st.faux.aot",  "fmod203st.faux.aot",
+        "fmod204t.faux.aot",   "fmod203t.faux.aot",
+        "fmod204s.faux.aot",   "fmod203s.faux.aot",  "fmod202s.faux.aot",
         "fmod204.faux.aot",    "fmod203.faux.aot",   "fmod202.faux.aot",
         "fmod110s.faux.aot",   "fmod110.faux.aot",
         "fmod204t.faux.wasm",  "fmod203t.faux.wasm",
+        "fmod204s.faux.wasm",  "fmod203s.faux.wasm",
         "fmod204.faux.wasm",   "fmod203.faux.wasm",  "fmod202.faux.wasm",  "fmod110.faux.wasm",
 #endif
     };
