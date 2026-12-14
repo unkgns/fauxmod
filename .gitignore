@@ -3,6 +3,9 @@
 /build-*/
 /guest/build/
 /artifacts
+/result
+/result-*
+/.direnv/
 /notes
 /AGENTS.md
 

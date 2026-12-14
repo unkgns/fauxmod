@@ -1,5 +1,28 @@
 # Building
 
+## Nix development shells and packaging
+
+The flake provides separate development shells for host and guest builds:
+
+```sh
+nix develop           # host library & tests (cmake, ninja, pkg-config, sdl3, python3)
+nix develop .#guest   # guest modules (make, cmake, wamrc; exports WASI_SDK and WAMRC)
+nix develop .#full    # combined host + guest toolchain
+```
+
+If using `direnv`, run `direnv allow` in the repository root to load the host
+shell. Inside `.#guest` or `.#full`, `WASI_SDK` and `WAMRC` can be omitted from
+`make -C guest` invocations.
+
+Downstream Nix expressions can build the host library via `mkFauxmod` (also
+exported by `overlays.default`):
+
+```nix
+fauxmod.lib.${system}.mkFauxmod {
+  fmodSdk = /path/to/fmodstudioapi20315html5.zip;
+}
+```
+
 ## Host library
 
 ```sh

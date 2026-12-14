@@ -140,13 +140,25 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # ------------------------------------------------------------------ #
 set(FAUXMOD_SDL_OK OFF)
 if(FAUXMOD_SDL AND NOT FAUXMOD_HORIZ)
-    find_package(PkgConfig QUIET)
-    if(PkgConfig_FOUND)
-        pkg_check_modules(SDL3 QUIET sdl3)
-    endif()
-    if(SDL3_FOUND)
+    find_package(SDL3 QUIET CONFIG)
+    if(SDL3_FOUND AND TARGET SDL3::SDL3)
+        set(SDL3_LIBRARIES SDL3::SDL3)
+        if(TARGET SDL3::Headers)
+            get_target_property(SDL3_INCLUDE_DIRS SDL3::Headers INTERFACE_INCLUDE_DIRECTORIES)
+        else()
+            get_target_property(SDL3_INCLUDE_DIRS SDL3::SDL3 INTERFACE_INCLUDE_DIRECTORIES)
+        endif()
         set(FAUXMOD_SDL_OK ON)
     else()
+        find_package(PkgConfig QUIET)
+        if(PkgConfig_FOUND)
+            pkg_check_modules(SDL3 QUIET sdl3)
+        endif()
+        if(SDL3_FOUND)
+            set(FAUXMOD_SDL_OK ON)
+        endif()
+    endif()
+    if(NOT FAUXMOD_SDL_OK)
         message(WARNING
             "SDL3 development files not found; building without built-in FMOD_SDL.")
     endif()
@@ -344,9 +356,16 @@ foreach(alias ${FAUXMOD_ALIASES})
 endforeach()
 
 include(GNUInstallDirs)
-install(TARGETS ${FAUXMOD_LIB_NAME} ${FAUXMOD_LIB_NAME}_archive
+install(TARGETS ${FAUXMOD_LIB_NAME} ${FAUXMOD_LIB_NAME}_archive wamr_host
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+foreach(alias ${FAUXMOD_ALIASES})
+    install(FILES
+        "$<TARGET_FILE_DIR:${FAUXMOD_LIB_NAME}>/lib${alias}.so"
+        "$<TARGET_FILE_DIR:${FAUXMOD_LIB_NAME}>/lib${alias}.so.${FAUXMOD_SONAME_MAJOR}"
+        "$<TARGET_FILE_DIR:${FAUXMOD_LIB_NAME}_archive>/lib${alias}.a"
+        DESTINATION ${CMAKE_INSTALL_LIBDIR})
+endforeach()
 install(DIRECTORY include/fauxmod DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES
     include/fauxmod_wire.h

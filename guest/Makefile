@@ -12,6 +12,11 @@ AOT     ?= 0
 WASI_SDK ?=
 CLANG    ?= $(WASI_SDK)/bin/clang
 CLANGXX  ?= $(WASI_SDK)/bin/clang++
+ifeq ($(origin NM),environment)
+ifneq ($(strip $(WASI_SDK)),)
+NM       := $(WASI_SDK)/bin/llvm-nm
+endif
+endif
 NM       ?= $(WASI_SDK)/bin/llvm-nm
 SYSROOT  ?= $(WASI_SDK)/share/wasi-sysroot
 WAMRC    ?=

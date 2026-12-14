@@ -1,0 +1,45 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797024251,
+        "narHash": "sha256-9VCZAHS3oQT7vzDKhjNkBHUmtvBx/83xRaDsR0+qYyc=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "5845f98838c97f955775009bea141c8e442b692c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "wamr": "wamr"
+      }
+    },
+    "wamr": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797266189,
+        "narHash": "sha256-6mjF6dK5pkLREqBzepJcZY4LvyIwevQQIdAFIPzVuDA=",
+        "owner": "unkgns",
+        "repo": "wamr",
+        "rev": "63190c3c307a7167bb880565a9b3c3589ac956ed",
+        "type": "github"
+      },
+      "original": {
+        "owner": "unkgns",
+        "ref": "gns/fauxmod-2.4.x",
+        "repo": "wamr",
+        "type": "github"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
