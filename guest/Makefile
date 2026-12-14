@@ -104,8 +104,12 @@ LDFLAGS  := -mexec-model=reactor -Wl,--gc-sections \
             -Wl,--initial-memory=$(MAX_MEMORY) -Wl,--max-memory=$(MAX_MEMORY) $(THREAD_LD)
 LDLIBS   ?= -lc++abi -lc++ -lc
 
+WAMRC_OPT_FLAGS ?= --enable-pow2-bounds-mask \
+                   --mllvm=-vectorize-scev-check-threshold=128 \
+                   --mllvm=-runtime-memory-check-threshold=64
 WAMRC_FLAGS := --target=$(AOT_TARGET) --cpu=$(AOT_CPU) --size-level=0 \
                --bounds-checks=1 --stack-bounds-checks=1 \
+               $(WAMRC_OPT_FLAGS) \
                $(if $(filter-out 1,$(SIMD)),--disable-simd) \
                $(if $(filter 1,$(THREADS)),--enable-multi-thread)
 
