@@ -143,7 +143,7 @@ SHIM_OBJS := $(OBJDIR)/fauxmod_guest_shim.o \
 OVERRIDE_OBJS :=
 ifeq ($(SIMD),1)
 ifneq ($(filter 203 204,$(VER)),)
-OVERRIDE_OBJS += $(OBJDIR)/simd_vorbis_mdct.o
+OVERRIDE_OBJS += $(OBJDIR)/override_vorbis_mdct.o
 endif
 endif
 ifneq ($(strip $(OVERRIDE_OBJS)),)
@@ -151,12 +151,13 @@ OVERRIDE_LD := -Wl,--allow-multiple-definition
 else
 OVERRIDE_LD :=
 endif
+OVERRIDE_STAMP := $(OBJDIR)/.overrides
 
 EXPORTS  := $(OUT)/$(MODULE).faux.exports
 WASM_OUT := $(OUT)/$(MODULE).faux.wasm
 AOT_OUT  := $(OUT)/$(MODULE).faux.aot
 
-.PHONY: all wasm aot shims clean
+.PHONY: all wasm aot shims clean FORCE
 
 all: $(WASM_OUT) $(if $(filter 1,$(AOT)),$(AOT_OUT))
 wasm: $(WASM_OUT)
@@ -190,14 +191,22 @@ $(OBJDIR)/fauxmod_guest_driver.o: $(HERE)/fauxmod_guest_driver.cpp $(ROOT)/inclu
 $(OBJDIR)/fauxmod_guest_wire.o: $(HERE)/fauxmod_guest_wire.cpp $(ROOT)/include/fauxmod_wire.h $(ROOT)/include/fauxmod_wire_sig.hpp $(ROOT)/include/fauxmod_wire_ops.def $(SDK_STAMP) | $(OBJDIR)
 	$(CLANGXX) $(CXXFLAGS) $(SDK_INC) $(SDK_DEF) -c $< -o $@
 
-$(OBJDIR)/simd_%.o: $(HERE)/simd/%.c | $(OBJDIR)
-	$(CLANG) $(CFLAGS) -c $< -o $@
+$(OBJDIR)/override_%.o: $(HERE)/override/%.c | $(OBJDIR)
+	$(CLANG) $(CFLAGS) $(SDK_DEF) -c $< -o $@
+
+$(OBJDIR)/override_%.o: $(HERE)/override/%.cpp | $(OBJDIR)
+	$(CLANGXX) $(CXXFLAGS) $(SDK_DEF) -c $< -o $@
+
+$(OVERRIDE_STAMP): FORCE | $(OBJDIR)
+	@printf '%s\n' '$(OVERRIDE_OBJS)' > $@.tmp
+	@cmp -s $@.tmp $@ || mv $@.tmp $@
+	@rm -f $@.tmp
 
 $(EXPORTS): $(OBJDIR)/fauxmod_guest_wire.o | $(OUT)
 	@{ $(NM) -g --defined-only $< | awk '$$NF ~ /^faux_wire_/ { print $$NF }'; \
 	   printf 'malloc\nfree\n'; } | sort -u > $@
 
-$(WASM_OUT): $(OVERRIDE_OBJS) $(VENDOR_IN) $(SHIM_OBJS) $(EXPORTS) | $(OUT)
+$(WASM_OUT): $(OVERRIDE_OBJS) $(OVERRIDE_STAMP) $(VENDOR_IN) $(SHIM_OBJS) $(EXPORTS) | $(OUT)
 	$(CLANG) $(COMMON_FLAGS) $(LDFLAGS) $(OVERRIDE_LD) \
 		$$(awk '{ printf "-Wl,--export=%s ", $$1 }' $(EXPORTS)) \
 		$(OVERRIDE_OBJS) $(VENDOR_IN) $(SHIM_OBJS) $(LDLIBS) -o $@

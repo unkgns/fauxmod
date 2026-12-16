@@ -10,9 +10,9 @@ an FMOD HTML5 SDK archive into `guest/build/fmod<flavor>.faux.{wasm,aot}`:
   `pthread` on threaded builds.
 - `fauxmod_guest_wire.cpp`: C++20 `faux_wire_*` adapter compiled against the
   extracted vendor `<fmod.h>` / `<fmod_studio.h>` headers.
-- `simd/`: optional WebAssembly SIMD128 (`-msimd128`) overrides for FMOD `203`
-  and `204` (`SIMD=1`): Xiph BSD 3-Clause Vorbis/Tremor IMDCT & stereo coupling
-  (`vorbis_mdct.c`).
+- `override/`: optional link-time overrides (`--allow-multiple-definition`),
+  including WebAssembly SIMD128 (`-msimd128`) Xiph BSD 3-Clause Vorbis/Tremor
+  IMDCT & stereo coupling (`vorbis_mdct.c`) for FMOD `203` and `204` (`SIMD=1`).
 
 ## Make configs
 
@@ -41,7 +41,7 @@ make -C guest \
 ## License
 
 The guest shim sources in this directory are licensed under
-the [zlib License](LICENSE), except `simd/vorbis_mdct.c` which is licensed under
+the [zlib License](LICENSE), except `override/vorbis_mdct.c` which is licensed under
 the Xiph.Org Foundation [BSD 3-Clause License](LICENSE).
 However, any compiled guest module (`fmod*.faux.wasm` / `fmod*.faux.aot`) statically links proprietary FMOD HTML5 SDK
 libraries and remains subject to the [FMOD End User License Agreement (EULA)](https://www.fmod.com/legal)
