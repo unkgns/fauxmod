@@ -1,24 +1,23 @@
 # Usage
 
-## Linux shared library
+## Module discovery
 
-Put `build/` on `LD_LIBRARY_PATH` and put `fmod.aot` (or `fmod.wasm`) in the
-working directory, next to the executable, or next to `libfauxmod.so`:
+On Linux, point `LD_LIBRARY_PATH` at the build directory and place a `.faux.aot`
+or `.faux.wasm` module in the working directory, next to the executable, or
+next to `libfauxmod.so`:
 
 ```sh
 LD_LIBRARY_PATH="$PWD/build" ./your-app
 ```
 
-## Module discovery
+On Nintendo Switch, put an `aarch64` `.faux.aot` module in the working
+directory or `romfs:/`.
 
-If `FAUXMOD_MODULE` is not set, `fauxmod` starts lazily on the first FMOD
-system creation call and looks for `fmod.{aot,wasm}`, `fauxmod.{aot,wasm}`, or
-a flavor name (`fmod{204t,204,203t,203,202s,202,110s,110}.{aot,wasm}`, trying
-`110*` first on a 1.10 host build and `204t`/`203t` first on 2.x):
-
-- Linux: `.`, the directory containing `libfauxmod.so`, and `/proc/self/exe`'s
-  directory.
-- Nintendo Switch: `.` and `romfs:/`.
+When `FAUXMOD_MODULE` is unset, `fauxmod` initializes lazily on the first FMOD
+system creation call and searches for `fmod.faux.{aot,wasm}` or a flavor-named
+`fmod<flavor>.faux.{aot,wasm}`, preferring `.faux.aot` and matching the host's
+1.10 or 2.x generation first.
+See `DiscoverDefaultModule` in `src/core/runtime.cpp` for the exact probe order.
 
 Setting `FAUXMOD_MODULE` bypasses discovery and loads only that path.
 
@@ -26,20 +25,21 @@ Setting `FAUXMOD_MODULE` bypasses discovery and loads only that path.
 
 | Variable | Notes |
 |---|---|
-| `FAUXMOD_MODULE` | Path to guest `.aot` or `.wasm` image |
-| `FAUXMOD_FS_ROOT` | Read-only root prepended to guest file paths |
-| `FAUXMOD_DSP_BUFFER` | Mixer block size in frames (`64`-`8192`; default `512` ST, `1024` MT) |
-| `FAUXMOD_NO_SDL` | Set to `1` to disable auto-registering `FMOD_SDL` |
-| `FAUXMOD_PCM_CAPTURE` | Dump mixed PCM output to a WAV file |
-| `FAUXMOD_DEBUG` | Set to `1` for debug logs |
+| `FAUXMOD_MODULE` | Explicit path to guest `.faux.aot` or `.faux.wasm` module |
+| `FAUXMOD_FS_ROOT` | Read-only prefix prepended to guest file paths |
+| `FAUXMOD_DSP_BUFFER` | Mixer block size in frames |
+| `FAUXMOD_NO_SDL` | Set to `1` to skip auto-registering `FMOD_SDL` |
+| `FAUXMOD_PCM_CAPTURE` | Write mixed PCM output to a WAV path |
+| `FAUXMOD_DEBUG` | Set to `1` for verbose runtime logs |
 
 ## C embedder API
 
-See [../include/fauxmod/fauxmod.h](../include/fauxmod/fauxmod.h) for explicit
-startup and static symbol lookup:
+`include/fauxmod/fauxmod.h` exposes explicit lifecycle control and static symbol
+resolution for hosts without `dlopen`:
 
-- `fauxmod_start(const fauxmod_config *)` / `fauxmod_stop(void)`: start from a
-  file path or memory buffer, install a custom `fauxmod_sink`, and stop cleanly.
-- `fauxmod_lookup(dso, name)`: look up `"fmod"`, `"fmodstudio"`, or `"fmod_SDL"`
-  entry points (also wrapped by `getsym_fauxmod`, `getsym_fauxmodStudio`, and
-  `getsym_fauxmodSdl`).
+- `fauxmod_start` and `fauxmod_stop` boot a module from a file path or memory
+  buffer, attach an optional `fauxmod_sink`, and shut down the mixer thread
+  cleanly before exit.
+- `fauxmod_lookup` and the per-library wrappers `getsym_fauxmod`,
+  `getsym_fauxmodStudio`, and `getsym_fauxmodSdl` resolve `"fmod"`,
+  `"fmodstudio"`, and `"fmod_SDL"` symbols.
