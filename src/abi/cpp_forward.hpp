@@ -29,6 +29,7 @@ struct CppToC {
     using type = void;
 };
 
+// clang-format off
 template <> struct CppToC<FMOD::System>       { using type = FMOD_SYSTEM; };
 template <> struct CppToC<FMOD::Sound>        { using type = FMOD_SOUND; };
 template <> struct CppToC<FMOD::Channel>      { using type = FMOD_CHANNEL; };
@@ -47,6 +48,7 @@ template <> struct CppToC<FMOD::Studio::CommandReplay>    { using type = FMOD_ST
 template <> struct CppToC<FMOD::Studio::ParameterInstance> { using type = FMOD_STUDIO_PARAMETERINSTANCE; };
 #endif
 #endif
+// clang-format on
 
 template <typename CppClass, typename CStruct>
 inline constexpr bool kIsHandlePair =
@@ -62,35 +64,38 @@ struct MemFnTrait;
 
 template <typename R, typename C, typename... Args>
 struct MemFnTrait<R (C::*)(Args...)> {
-    using Ret = R;
-    using Class = C;
-    static constexpr bool kConst = false;
-    static constexpr bool kStatic = false;
+    using Ret                      = R;
+    using Class                    = C;
+    static constexpr bool kConst   = false;
+    static constexpr bool kStatic  = false;
     static constexpr size_t kArity = sizeof...(Args);
-    using ArgsTuple = std::tuple<Args...>;
-    template <size_t I> using Arg = std::tuple_element_t<I, ArgsTuple>;
+    using ArgsTuple                = std::tuple<Args...>;
+    template <size_t I>
+    using Arg = std::tuple_element_t<I, ArgsTuple>;
 };
 
 template <typename R, typename C, typename... Args>
 struct MemFnTrait<R (C::*)(Args...) const> {
-    using Ret = R;
-    using Class = C;
-    static constexpr bool kConst = true;
-    static constexpr bool kStatic = false;
+    using Ret                      = R;
+    using Class                    = C;
+    static constexpr bool kConst   = true;
+    static constexpr bool kStatic  = false;
     static constexpr size_t kArity = sizeof...(Args);
-    using ArgsTuple = std::tuple<Args...>;
-    template <size_t I> using Arg = std::tuple_element_t<I, ArgsTuple>;
+    using ArgsTuple                = std::tuple<Args...>;
+    template <size_t I>
+    using Arg = std::tuple_element_t<I, ArgsTuple>;
 };
 
 template <typename R, typename... Args>
 struct MemFnTrait<R (*)(Args...)> {
-    using Ret = R;
-    using Class = void;
-    static constexpr bool kConst = false;
-    static constexpr bool kStatic = true;
+    using Ret                      = R;
+    using Class                    = void;
+    static constexpr bool kConst   = false;
+    static constexpr bool kStatic  = true;
     static constexpr size_t kArity = sizeof...(Args);
-    using ArgsTuple = std::tuple<Args...>;
-    template <size_t I> using Arg = std::tuple_element_t<I, ArgsTuple>;
+    using ArgsTuple                = std::tuple<Args...>;
+    template <size_t I>
+    using Arg = std::tuple_element_t<I, ArgsTuple>;
 };
 
 /* ------------------------------------------------------------------ */
@@ -120,61 +125,75 @@ struct CppArgAdapter<bool, FMOD_BOOL> {
 
 /* 3. bool* -> FMOD_BOOL* (commit on FMOD_OK) */
 template <>
-struct CppArgAdapter<bool *, FMOD_BOOL *> {
-    bool     *dst;
-    FMOD_BOOL tmp{0};
-    explicit CppArgAdapter(bool *p) : dst(p) {}
-    FMOD_BOOL *get() { return &tmp; }
-    void commit(bool ok) const {
+struct CppArgAdapter<bool*, FMOD_BOOL*> {
+    bool* dst;
+    FMOD_BOOL tmp { 0 };
+    explicit CppArgAdapter(bool* p) : dst(p) {}
+    FMOD_BOOL* get() { return &tmp; }
+    void commit(bool ok) const
+    {
         if (ok && dst) *dst = (tmp != 0);
     }
 };
 
 /* 4. CppClass* / const CppClass* -> CStruct* (whitelisted handle pair) */
 template <typename CppPtr, typename CStruct>
-struct CppArgAdapter<CppPtr *, CStruct *,
-                     std::enable_if_t<kIsHandlePair<std::remove_const_t<CppPtr>, CStruct>>> {
-    CStruct *ptr;
-    explicit CppArgAdapter(CppPtr *p)
-        : ptr(reinterpret_cast<CStruct *>(const_cast<std::remove_const_t<CppPtr> *>(p))) {}
-    CStruct *get() const { return ptr; }
+struct CppArgAdapter<
+    CppPtr*,
+    CStruct*,
+    std::enable_if_t<kIsHandlePair<std::remove_const_t<CppPtr>, CStruct>>> {
+    CStruct* ptr;
+    explicit CppArgAdapter(CppPtr* p)
+        : ptr(reinterpret_cast<CStruct*>(const_cast<std::remove_const_t<CppPtr>*>(p)))
+    {}
+    CStruct* get() const { return ptr; }
     void commit(bool) const {}
 };
 
 /* 5. CppClass** -> CStruct** (whitelisted out-handle / list pair) */
 template <typename CppClass, typename CStruct>
-struct CppArgAdapter<CppClass **, CStruct **,
-                     std::enable_if_t<kIsHandlePair<CppClass, CStruct>>> {
-    CStruct **ptr;
-    explicit CppArgAdapter(CppClass **p)
-        : ptr(reinterpret_cast<CStruct **>(p)) {}
-    CStruct **get() const { return ptr; }
+struct CppArgAdapter<
+    CppClass**,
+    CStruct**,
+    std::enable_if_t<kIsHandlePair<CppClass, CStruct>>> {
+    CStruct** ptr;
+    explicit CppArgAdapter(CppClass** p) : ptr(reinterpret_cast<CStruct**>(p)) {}
+    CStruct** get() const { return ptr; }
     void commit(bool) const {}
 };
 
 /* 6. const FMOD_3D_ATTRIBUTES* -> FMOD_3D_ATTRIBUTES* (1.10 C API lacks const) */
 template <>
-struct CppArgAdapter<const FMOD_3D_ATTRIBUTES *, FMOD_3D_ATTRIBUTES *> {
-    FMOD_3D_ATTRIBUTES *ptr;
-    explicit CppArgAdapter(const FMOD_3D_ATTRIBUTES *p)
-        : ptr(const_cast<FMOD_3D_ATTRIBUTES *>(p)) {}
-    FMOD_3D_ATTRIBUTES *get() const { return ptr; }
+struct CppArgAdapter<const FMOD_3D_ATTRIBUTES*, FMOD_3D_ATTRIBUTES*> {
+    FMOD_3D_ATTRIBUTES* ptr;
+    explicit CppArgAdapter(const FMOD_3D_ATTRIBUTES* p)
+        : ptr(const_cast<FMOD_3D_ATTRIBUTES*>(p))
+    {}
+    FMOD_3D_ATTRIBUTES* get() const { return ptr; }
     void commit(bool) const {}
 };
 
-template <typename CppRet, auto CFn, typename CRet, typename... CParams, typename... CppArgs>
-inline CppRet ForwardCallImpl(CRet (*)(CParams...), CppArgs... args) {
-    static_assert(sizeof...(CParams) == sizeof...(CppArgs),
-                  "C++ method / C API arity mismatch");
-    std::tuple<CppArgAdapter<CppArgs, CParams>...> adapted{
-        CppArgAdapter<CppArgs, CParams>{args}...
+template <
+    typename CppRet,
+    auto CFn,
+    typename CRet,
+    typename... CParams,
+    typename... CppArgs>
+inline CppRet ForwardCallImpl(CRet (*)(CParams...), CppArgs... args)
+{
+    static_assert(
+        sizeof...(CParams) == sizeof...(CppArgs), "C++ method / C API arity mismatch"
+    );
+    std::tuple<CppArgAdapter<CppArgs, CParams>...> adapted {
+        CppArgAdapter<CppArgs, CParams> { args }...
     };
-    CRet r = std::apply([](auto &...a) { return CFn(a.get()...); }, adapted);
+    CRet r = std::apply([](auto&... a) { return CFn(a.get()...); }, adapted);
     if constexpr (std::is_same_v<CRet, FMOD_RESULT>) {
         bool ok = (r == FMOD_OK);
-        std::apply([ok](auto &...a) { (a.commit(ok), ...); }, adapted);
+        std::apply([ok](auto&... a) { (a.commit(ok), ...); }, adapted);
         return r;
-    } else if constexpr (std::is_same_v<CppRet, bool> && std::is_same_v<CRet, FMOD_BOOL>) {
+    } else if constexpr (std::is_same_v<CppRet, bool> &&
+                         std::is_same_v<CRet, FMOD_BOOL>) {
         return r != 0;
     } else {
         return r;
@@ -182,7 +201,8 @@ inline CppRet ForwardCallImpl(CRet (*)(CParams...), CppArgs... args) {
 }
 
 template <typename CppRet, auto CFn, typename... CppArgs>
-inline CppRet ForwardCall(CppArgs... args) {
+inline CppRet ForwardCall(CppArgs... args)
+{
     return ForwardCallImpl<CppRet, CFn>(CFn, args...);
 }
 
@@ -192,9 +212,11 @@ inline CppRet ForwardCall(CppArgs... args) {
  * handles internally; forwarding through GroupFn handles both types in a single
  * guest call. */
 template <auto GroupFn, typename... CppArgs>
-inline FMOD_RESULT ForwardChannelControl(FMOD::ChannelControl *self, CppArgs... args) {
+inline FMOD_RESULT ForwardChannelControl(FMOD::ChannelControl* self, CppArgs... args)
+{
     return ForwardCall<FMOD_RESULT, GroupFn>(
-        static_cast<FMOD::ChannelGroup *>(self), args...);
+        static_cast<FMOD::ChannelGroup*>(self), args...
+    );
 }
 
 } // namespace faux::abi
@@ -205,6 +227,7 @@ inline FMOD_RESULT ForwardChannelControl(FMOD::ChannelControl *self, CppArgs... 
 
 #define FAUX_CPP_TRAIT(Cls, meth) ::faux::abi::MemFnTrait<decltype(&Cls::meth)>
 
+// clang-format off
 #define FAUX_CPP_FWD_CC_0(meth, grp_fn)                                             \
     static_assert(!FAUX_CPP_TRAIT(ChannelControl, meth)::kConst &&                  \
                       FAUX_CPP_TRAIT(ChannelControl, meth)::kArity == 0,            \
@@ -314,5 +337,6 @@ inline FMOD_RESULT ForwardChannelControl(FMOD::ChannelControl *self, CppArgs... 
                       FAUX_CPP_TRAIT(Cls, meth)::kArity == (arity),                 \
                   #Cls "::" #meth " signature");                                    \
     FAUX_CPP_FWD_S_##arity(Cls, meth, cfn)
+// clang-format on
 
 #endif /* FAUXMOD_ABI_CPP_FORWARD_HPP */

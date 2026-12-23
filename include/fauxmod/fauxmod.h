@@ -37,7 +37,7 @@
 extern "C" {
 #endif
 
-#define FAUXMOD_API_VERSION 1
+#define FAUXMOD_API_VERSION        1
 #define FAUXMOD_BRIDGE_API_VERSION FAUXMOD_API_VERSION
 
 /* ------------------------------------------------------------------------
@@ -55,41 +55,43 @@ enum {
 };
 
 typedef struct fauxmod_sink {
-    const char *name;
+    const char* name;
     /* Returns 0 on success. May adjust the rate, channel count and format
      * that the guest offered. */
-    int (*open)(void *user, int *rate, int *channels, int *format,
-                int dspbufferlength, int dspnumbuffers);
-    void (*close)(void *user);
+    int (*open)(
+        void* user, int* rate, int* channels, int* format, int dspbufferlength,
+        int dspnumbuffers
+    );
+    void (*close)(void* user);
     /* data is interleaved in the negotiated format; returns bytes accepted
      * (may be less than bytes when the device is ahead). */
-    uint32_t (*push)(void *user, const void *data, uint32_t bytes);
-    int (*queued_bytes)(void *user);
-    void *user;
+    uint32_t (*push)(void* user, const void* data, uint32_t bytes);
+    int (*queued_bytes)(void* user);
+    void* user;
 } fauxmod_sink;
 
 typedef struct fauxmod_config {
     /* Module image: wasm or AOT bytes. Required unless module_path is set. */
-    const void *module_bytes;
+    const void* module_bytes;
     uint32_t module_bytes_len;
-    const char *module_path;      /* alternative to module_bytes            */
-    const char *module_name;      /* diagnostics only                       */
+    const char* module_path;   /* alternative to module_bytes            */
+    const char* module_name;   /* diagnostics only                       */
 
-    uint32_t stack_size;          /* guest stack, default 256 KiB           */
-    uint32_t exec_stack_size;     /* native->guest call stack, default 64KiB*/
-    uint32_t ring_bytes;          /* PCM ring, default 64 KiB               */
-    int sink_high_water_bytes;    /* default: four PCM DSP buffers          */
+    uint32_t stack_size;       /* guest stack, default 256 KiB           */
+    uint32_t exec_stack_size;  /* native->guest call stack, default 64KiB*/
+    uint32_t ring_bytes;       /* PCM ring, default 64 KiB               */
+    int sink_high_water_bytes; /* default: four PCM DSP buffers          */
 
     /* Optional override of the WASI read-only root; guest absolute paths are
      * used as-is when empty. */
-    const char *fs_root;
-    int fs_writable;              /* default 0: path_open rejects writes    */
+    const char* fs_root;
+    int fs_writable;    /* default 0: path_open rejects writes    */
 
-    fauxmod_sink *sink;           /* NULL: built-in FMOD_SDL output plugin  */
+    fauxmod_sink* sink; /* NULL: built-in FMOD_SDL output plugin  */
 
-    void (*log)(void *user, int level, const char *msg);
-    void *log_user;
-    int log_level;                /* 0..3, default 2                        */
+    void (*log)(void* user, int level, const char* msg);
+    void* log_user;
+    int log_level; /* 0..3, default 2                        */
 
     /* Optional platform hook: initialise the WAMR runtime.  NULL uses
      * wasm_runtime_init() (host / linuxnx).  Horizon passes the libnx/libounce
@@ -100,27 +102,29 @@ typedef struct fauxmod_config {
 
 /* Starts the embedded runtime, loads the module and calls _initialize.
  * Returns 0 on success, negative on failure (details via the log callback). */
-int fauxmod_start(const fauxmod_config *config);
+int fauxmod_start(const fauxmod_config* config);
 void fauxmod_stop(void);
 int fauxmod_is_started(void);
-const char *fauxmod_last_error(void);
+const char* fauxmod_last_error(void);
 
 /* Bytes currently reserved for the guest's linear memory (0 when stopped). */
 size_t fauxmod_guest_memory_bytes(void);
 
 /* Dumps the import list of a module image (used by the build/verification
  * tooling and by the shim's own contract check). Returns 0 on success. */
-int fauxmod_module_imports(const void *bytes, uint32_t len,
-                           void (*report)(void *user, const char *module,
-                                          const char *field, int kind,
-                                          const char *typesig),
-                           void *user);
+int fauxmod_module_imports(
+    const void* bytes, uint32_t len,
+    void (*report)(
+        void* user, const char* module, const char* field, int kind, const char* typesig
+    ),
+    void* user
+);
 
 /* ------------------------------------------------------------------------
  * Symbol surface for the CoreCLR native resolver.
  * `dso` is "fmod", "fmodstudio" or "fmod_SDL".
  * ------------------------------------------------------------------------ */
-void *fauxmod_lookup(const char *dso, const char *name);
+void* fauxmod_lookup(const char* dso, const char* name);
 
 /* Exported in addition to the FMOD_* surface so the resolver can serve the
  * dl-shim (native/shared/dl_shim_fmod) symbol providers:
@@ -128,9 +132,9 @@ void *fauxmod_lookup(const char *dso, const char *name);
  *   getsym_fauxmodStudio(name) - "fmodstudio" surface
  *   getsym_fauxmodSdl(name)    - "fmod_SDL" surface
  */
-void *getsym_fauxmod(const char *name);
-void *getsym_fauxmodStudio(const char *name);
-void *getsym_fauxmodSdl(const char *name);
+void* getsym_fauxmod(const char* name);
+void* getsym_fauxmodStudio(const char* name);
+void* getsym_fauxmodSdl(const char* name);
 
 #ifdef __cplusplus
 }

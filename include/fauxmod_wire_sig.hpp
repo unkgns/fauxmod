@@ -27,10 +27,12 @@ struct WireBool {};   /* int32_t 0/1 boolean; trap fallback = 0                 
 struct WireVoid {};   /* void                                                   */
 
 /* Argument role descriptors (all map to 32-bit WASM offsets across the wire) */
-template <typename Tag> struct Handle {};    /* Guest: Tag *       | Host: GuestHandle<Tag>               */
-template <typename Tag> struct HandlePtr {}; /* Guest: Tag **      | Host: GuestPtr<GuestHandle<Tag>>     */
-template <typename T>   struct Ptr {};       /* Guest: T *         | Host: GuestPtr<T>                    */
-template <typename T>   struct CPtr {};      /* Guest: const T *   | Host: GuestPtr<const T>              */
+// clang-format off
+template <typename Tag> struct Handle {};    /* Guest: Tag*        | Host: GuestHandle<Tag>               */
+template <typename Tag> struct HandlePtr {}; /* Guest: Tag**       | Host: GuestPtr<GuestHandle<Tag>>     */
+template <typename T>   struct Ptr {};       /* Guest: T*          | Host: GuestPtr<T>                    */
+template <typename T>   struct CPtr {};      /* Guest: const T*    | Host: GuestPtr<const T>              */
+// clang-format on
 
 } // namespace faux::wire::sig
 

@@ -12,9 +12,9 @@
 #define F_USE_ATTRIBUTE 1
 #endif
 
-#include <stdbool.h>
 #include <fmod_studio.h>
 #include <fmod_studio.hpp>
+#include <stdbool.h>
 
 #include "../core/core_internal.hpp"
 #include "cpp_forward.hpp"
@@ -25,29 +25,34 @@
 
 using namespace faux;
 
-static_assert(sizeof(FMOD_STUDIO_BUFFER_USAGE) == sizeof(faux_wire_buffer_usage),
-              "FMOD_STUDIO_BUFFER_USAGE size");
+static_assert(
+    sizeof(FMOD_STUDIO_BUFFER_USAGE) == sizeof(faux_wire_buffer_usage),
+    "FMOD_STUDIO_BUFFER_USAGE size"
+);
 
 namespace {
 
-int32_t ToWireStopMode(FMOD_STUDIO_STOP_MODE mode) {
+int32_t ToWireStopMode(FMOD_STUDIO_STOP_MODE mode)
+{
     return mode == FMOD_STUDIO_STOP_IMMEDIATE ? FAUX_WIRE_STOP_IMMEDIATE
                                               : FAUX_WIRE_STOP_ALLOWFADEOUT;
 }
 
-void FillHostParamDesc(const faux_wire_param_desc &w,
-                       FMOD_STUDIO_PARAMETER_DESCRIPTION *dst) {
+void FillHostParamDesc(
+    const faux_wire_param_desc& w, FMOD_STUDIO_PARAMETER_DESCRIPTION* dst
+)
+{
     if (!dst) return;
-    *dst = {};
-    dst->name = InternGuestString(w.name_gptr);
-    dst->minimum = w.minimum;
-    dst->maximum = w.maximum;
+    *dst              = {};
+    dst->name         = InternGuestString(w.name_gptr);
+    dst->minimum      = w.minimum;
+    dst->maximum      = w.maximum;
     dst->defaultvalue = w.defaultvalue;
-    dst->type = static_cast<FMOD_STUDIO_PARAMETER_TYPE>(w.type);
+    dst->type         = static_cast<FMOD_STUDIO_PARAMETER_TYPE>(w.type);
 #if FMOD_VERSION >= 0x00020000
     dst->id.data1 = w.id.data1;
     dst->id.data2 = w.id.data2;
-    dst->flags = static_cast<FMOD_STUDIO_PARAMETER_FLAGS>(w.flags);
+    dst->flags    = static_cast<FMOD_STUDIO_PARAMETER_FLAGS>(w.flags);
     memcpy(&dst->guid, &w.guid, sizeof(dst->guid));
 #else
     dst->index = w.index;
@@ -55,7 +60,8 @@ void FillHostParamDesc(const faux_wire_param_desc &w,
 }
 
 template <typename Obj, typename WireOp>
-FMOD_BOOL StudioIsValid(WireOp wire_op, Obj *obj) {
+FMOD_BOOL StudioIsValid(WireOp wire_op, Obj* obj)
+{
     auto h = RequireHandle(obj);
     if (!h) return 0;
 
@@ -64,7 +70,8 @@ FMOD_BOOL StudioIsValid(WireOp wire_op, Obj *obj) {
 }
 
 template <typename Obj, typename WireOp>
-FMOD_RESULT StudioCall0(WireOp wire_op, Obj *obj) {
+FMOD_RESULT StudioCall0(WireOp wire_op, Obj* obj)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -73,7 +80,8 @@ FMOD_RESULT StudioCall0(WireOp wire_op, Obj *obj) {
 }
 
 template <typename WireT, typename Obj, typename ValT, typename WireOp>
-FMOD_RESULT StudioSet1(WireOp wire_op, Obj *obj, ValT val) {
+FMOD_RESULT StudioSet1(WireOp wire_op, Obj* obj, ValT val)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -82,7 +90,8 @@ FMOD_RESULT StudioSet1(WireOp wire_op, Obj *obj, ValT val) {
 }
 
 template <typename WireT, typename Obj, typename OutT, typename WireOp>
-FMOD_RESULT StudioGet1(WireOp wire_op, Obj *obj, OutT *out) {
+FMOD_RESULT StudioGet1(WireOp wire_op, Obj* obj, OutT* out)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -96,7 +105,8 @@ FMOD_RESULT StudioGet1(WireOp wire_op, Obj *obj, OutT *out) {
 }
 
 template <typename WireT, typename Obj, typename OutT, typename WireOp>
-FMOD_RESULT StudioGet2(WireOp wire_op, Obj *obj, OutT *a, OutT *b) {
+FMOD_RESULT StudioGet2(WireOp wire_op, Obj* obj, OutT* a, OutT* b)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -114,7 +124,8 @@ FMOD_RESULT StudioGet2(WireOp wire_op, Obj *obj, OutT *a, OutT *b) {
 }
 
 template <typename WireT, typename Obj, typename IdxT, typename OutT, typename WireOp>
-FMOD_RESULT StudioGetIndexed1(WireOp wire_op, Obj *obj, IdxT idx, OutT *out) {
+FMOD_RESULT StudioGetIndexed1(WireOp wire_op, Obj* obj, IdxT idx, OutT* out)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -128,17 +139,20 @@ FMOD_RESULT StudioGetIndexed1(WireOp wire_op, Obj *obj, IdxT idx, OutT *out) {
 }
 
 template <typename WireT, typename Obj, typename IdxT, typename ValT, typename WireOp>
-FMOD_RESULT StudioSetIndexed1(WireOp wire_op, Obj *obj, IdxT idx, ValT val) {
+FMOD_RESULT StudioSetIndexed1(WireOp wire_op, Obj* obj, IdxT idx, ValT val)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire_op(h, static_cast<int32_t>(idx), static_cast<WireT>(val)));
+        wire_op(h, static_cast<int32_t>(idx), static_cast<WireT>(val))
+    );
 }
 
 template <typename Obj, typename WireOp>
-FMOD_RESULT StudioGetID(WireOp wire_op, Obj *obj, FMOD_GUID *id) {
+FMOD_RESULT StudioGetID(WireOp wire_op, Obj* obj, FMOD_GUID* id)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!id) return FMOD_ERR_INVALID_PARAM;
@@ -156,12 +170,11 @@ FMOD_RESULT StudioGetID(WireOp wire_op, Obj *obj, FMOD_GUID *id) {
 }
 
 template <typename Obj, typename WireOp>
-FMOD_RESULT StudioGetPath(WireOp wire_op, Obj *obj, char *path, int size,
-                          int *retrieved) {
+FMOD_RESULT StudioGetPath(WireOp wire_op, Obj* obj, char* path, int size, int* retrieved)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
-    if (size < 0 || (!path && size > 0))
-        return FMOD_ERR_INVALID_PARAM;
+    if (size < 0 || (!path && size > 0)) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
     GuestPtr<char> g_buf(0);
@@ -186,7 +199,8 @@ FMOD_RESULT StudioGetPath(WireOp wire_op, Obj *obj, char *path, int size,
 }
 
 template <typename OutObj, typename Obj, typename WireOp>
-FMOD_RESULT StudioGetHandle(WireOp wire_op, Obj *obj, OutObj **out) {
+FMOD_RESULT StudioGetHandle(WireOp wire_op, Obj* obj, OutObj** out)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!out) return FMOD_ERR_INVALID_PARAM;
@@ -204,33 +218,37 @@ FMOD_RESULT StudioGetHandle(WireOp wire_op, Obj *obj, OutObj **out) {
 }
 
 template <typename Obj>
-FMOD_RESULT StudioGetUserData(Obj *obj, void **userdata) {
+FMOD_RESULT StudioGetUserData(Obj* obj, void** userdata)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectGetUserData(h, userdata);
 }
 
 template <typename Obj>
-FMOD_RESULT StudioSetUserData(Obj *obj, void *userdata) {
+FMOD_RESULT StudioSetUserData(Obj* obj, void* userdata)
+{
     auto h = RequireHandle(obj);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectSetUserData(h, userdata);
 }
 
 template <typename OwnerTag, typename ObjType, typename WireOp>
-FMOD_RESULT FetchHandleList(WireOp wire_op, OwnerTag *owner_host,
-                            ObjType **array, int capacity, int *count) {
+FMOD_RESULT FetchHandleList(
+    WireOp wire_op, OwnerTag* owner_host, ObjType** array, int capacity, int* count
+)
+{
     auto owner = RequireHandle(owner_host);
     if (!owner) return FMOD_ERR_INVALID_HANDLE;
     if (capacity < 0 || (capacity > 0 && !array)) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
     size_t nslots = capacity > 0 ? static_cast<size_t>(capacity) : 1u;
-    auto p_arr   = scope.alloc<GuestHandle<ObjType>>(nslots);
-    auto p_count = scope.alloc<int32_t>();
+    auto p_arr    = scope.alloc<GuestHandle<ObjType>>(nslots);
+    auto p_count  = scope.alloc<int32_t>();
     if (!p_arr || !p_count) return FMOD_ERR_MEMORY;
     auto arg_arr = capacity > 0 ? p_arr : GuestPtr<GuestHandle<ObjType>>(0);
-    int32_t r = wire_op(owner, arg_arr, static_cast<int32_t>(capacity), p_count);
+    int32_t r    = wire_op(owner, arg_arr, static_cast<int32_t>(capacity), p_count);
     if (r == FMOD_OK) {
         int32_t got = ReadVal(p_count);
         if (count) *count = got;
@@ -244,9 +262,11 @@ FMOD_RESULT FetchHandleList(WireOp wire_op, OwnerTag *owner_host,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT LoadBankPointTracked(GuestHandle<FMOD_STUDIO_SYSTEM> sys_h,
-                                 const void *host_bytes, uint32_t length,
-                                 uint32_t flags, FMOD_STUDIO_BANK **out_bank) {
+FMOD_RESULT LoadBankPointTracked(
+    GuestHandle<FMOD_STUDIO_SYSTEM> sys_h, const void* host_bytes, uint32_t length,
+    uint32_t flags, FMOD_STUDIO_BANK** out_bank
+)
+{
     if (!host_bytes || length == 0) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
@@ -254,7 +274,7 @@ FMOD_RESULT LoadBankPointTracked(GuestHandle<FMOD_STUDIO_SYSTEM> sys_h,
     GuestPtr<uint8_t> raw_gbuf = GuestHeapAlloc(length + 32u);
     if (!raw_gbuf) return FMOD_ERR_MEMORY;
     GuestPtr<uint8_t> aligned_gbuf = raw_gbuf.aligned_up(32u);
-    if (!CopyIn(aligned_gbuf, static_cast<const uint8_t *>(host_bytes), length)) {
+    if (!CopyIn(aligned_gbuf, static_cast<const uint8_t*>(host_bytes), length)) {
         GuestHeapFree(raw_gbuf);
         return FMOD_ERR_MEMORY;
     }
@@ -266,7 +286,8 @@ FMOD_RESULT LoadBankPointTracked(GuestHandle<FMOD_STUDIO_SYSTEM> sys_h,
     }
     int32_t r = wire::Studio_System_LoadBankMemory(
         sys_h, aligned_gbuf.as_bytes<const char>(), static_cast<int32_t>(length),
-        static_cast<int32_t>(FAUX_WIRE_LOAD_MEMORY_POINT), flags, p_bank);
+        static_cast<int32_t>(FAUX_WIRE_LOAD_MEMORY_POINT), flags, p_bank
+    );
     if (r != FMOD_OK) {
         GuestHeapFree(raw_gbuf);
         return static_cast<FMOD_RESULT>(r);
@@ -278,9 +299,10 @@ FMOD_RESULT LoadBankPointTracked(GuestHandle<FMOD_STUDIO_SYSTEM> sys_h,
 }
 
 template <typename OutObj, typename WireOp>
-FMOD_RESULT StudioLookupByPath(WireOp wire_op,
-                               FMOD_STUDIO_SYSTEM *system,
-                               const char *path, OutObj **out) {
+FMOD_RESULT StudioLookupByPath(
+    WireOp wire_op, FMOD_STUDIO_SYSTEM* system, const char* path, OutObj** out
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!path) return FMOD_ERR_INVALID_PARAM;
@@ -297,10 +319,11 @@ FMOD_RESULT StudioLookupByPath(WireOp wire_op,
 }
 
 template <typename OutObj, typename WireOp>
-FMOD_RESULT StudioLookupByID(WireOp wire_op,
-                             FMOD_STUDIO_SYSTEM *system,
-                             const FMOD_GUID *id, OutObj **out,
-                             bool reject_zero_guid = false) {
+FMOD_RESULT StudioLookupByID(
+    WireOp wire_op, FMOD_STUDIO_SYSTEM* system, const FMOD_GUID* id, OutObj** out,
+    bool reject_zero_guid = false
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!id) return FMOD_ERR_INVALID_PARAM;
@@ -309,7 +332,7 @@ FMOD_RESULT StudioLookupByID(WireOp wire_op,
         return FMOD_ERR_EVENT_NOTFOUND;
 
     ApiScope scope;
-    faux_wire_guid wg{};
+    faux_wire_guid wg {};
     memcpy(&wg, id, sizeof(wg));
 
     auto p_id  = scope.in_pod(wg);
@@ -321,14 +344,15 @@ FMOD_RESULT StudioLookupByID(WireOp wire_op,
     return static_cast<FMOD_RESULT>(r);
 }
 
-bool ParseHostGuid(const char *s, FMOD_GUID *out) {
+bool ParseHostGuid(const char* s, FMOD_GUID* out)
+{
     auto hex_nib = [](char c) -> int {
         if (c >= '0' && c <= '9') return c - '0';
         if (c >= 'a' && c <= 'f') return c - 'a' + 10;
         if (c >= 'A' && c <= 'F') return c - 'A' + 10;
         return -1;
     };
-    auto hex_u32 = [&](const char *p, int n, uint32_t &v) -> bool {
+    auto hex_u32 = [&](const char* p, int n, uint32_t& v) -> bool {
         v = 0;
         for (int i = 0; i < n; i++) {
             int nib = hex_nib(p[i]);
@@ -345,7 +369,7 @@ bool ParseHostGuid(const char *s, FMOD_GUID *out) {
     if (!hex_u32(s + 1, 8, d1) || !hex_u32(s + 10, 4, d2) || !hex_u32(s + 15, 4, d3))
         return false;
 
-    FMOD_GUID g{};
+    FMOD_GUID g {};
     g.Data1 = d1;
     g.Data2 = static_cast<unsigned short>(d2);
     g.Data3 = static_cast<unsigned short>(d3);
@@ -370,21 +394,23 @@ extern "C" {
 /* Studio Global & System                                             */
 /* ------------------------------------------------------------------ */
 
-FMOD_RESULT F_API FMOD_Studio_ParseID(const char *idstring, FMOD_GUID *id) {
+FMOD_RESULT F_API FMOD_Studio_ParseID(const char* idstring, FMOD_GUID* id)
+{
     if (!idstring || !id) return FMOD_ERR_INVALID_PARAM;
     return ParseHostGuid(idstring, id) ? FMOD_OK : FMOD_ERR_INVALID_PARAM;
 }
 
 #if FMOD_VERSION >= 0x00020400
-FMOD_RESULT F_API FMOD_Studio_HashAudioTableKey(const char *key,
-                                                unsigned long long *hash) {
+FMOD_RESULT F_API FMOD_Studio_HashAudioTableKey(const char* key, unsigned long long* hash)
+{
     UNUSED(key, hash);
     return Reject("FMOD_Studio_HashAudioTableKey", "programmer audio table key");
 }
 #endif
 
-FMOD_RESULT F_API FMOD_Studio_System_Create(FMOD_STUDIO_SYSTEM **system,
-                                            unsigned int headerversion) {
+FMOD_RESULT F_API
+FMOD_Studio_System_Create(FMOD_STUDIO_SYSTEM** system, unsigned int headerversion)
+{
     UNUSED(headerversion);
     if (!system) return FMOD_ERR_INVALID_PARAM;
     *system = nullptr;
@@ -403,7 +429,8 @@ FMOD_RESULT F_API FMOD_Studio_System_Create(FMOD_STUDIO_SYSTEM **system,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_Release(FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_Release(FMOD_STUDIO_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -417,17 +444,19 @@ FMOD_RESULT F_API FMOD_Studio_System_Release(FMOD_STUDIO_SYSTEM *system) {
         ReleaseDspLockHold();
     }
     ReleaseAllBankMemory();
-    RecordStudioSystem(GuestHandle<FMOD_STUDIO_SYSTEM>{});
-    RecordCoreSystem(GuestHandle<FMOD_SYSTEM>{});
+    RecordStudioSystem(GuestHandle<FMOD_STUDIO_SYSTEM> {});
+    RecordCoreSystem(GuestHandle<FMOD_SYSTEM> {});
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_BOOL F_API FMOD_Studio_System_IsValid(FMOD_STUDIO_SYSTEM *system) {
+FMOD_BOOL F_API FMOD_Studio_System_IsValid(FMOD_STUDIO_SYSTEM* system)
+{
     return StudioIsValid(wire::Studio_System_IsValid, system);
 }
 
-static FMOD_RESULT StudioGetCoreInternal(FMOD_STUDIO_SYSTEM *system,
-                                         FMOD_SYSTEM **out_core) {
+static FMOD_RESULT
+StudioGetCoreInternal(FMOD_STUDIO_SYSTEM* system, FMOD_SYSTEM** out_core)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!out_core) return FMOD_ERR_INVALID_PARAM;
@@ -447,21 +476,28 @@ static FMOD_RESULT StudioGetCoreInternal(FMOD_STUDIO_SYSTEM *system,
 }
 
 #if FMOD_VERSION >= 0x00020000
-FMOD_RESULT F_API FMOD_Studio_System_GetCoreSystem(FMOD_STUDIO_SYSTEM *system,
-                                                   FMOD_SYSTEM **coresystem) {
+FMOD_RESULT F_API
+FMOD_Studio_System_GetCoreSystem(FMOD_STUDIO_SYSTEM* system, FMOD_SYSTEM** coresystem)
+{
     return StudioGetCoreInternal(system, coresystem);
 }
 #else
 FMOD_RESULT F_API FMOD_Studio_System_GetLowLevelSystem(
-    FMOD_STUDIO_SYSTEM *system, FMOD_SYSTEM **lowlevelsystem) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_SYSTEM** lowlevelsystem
+)
+{
     return StudioGetCoreInternal(system, lowlevelsystem);
 }
 #endif
 
 FMOD_RESULT F_API FMOD_Studio_System_Initialize(
-    FMOD_STUDIO_SYSTEM *system, int maxchannels,
-    FMOD_STUDIO_INITFLAGS studioflags, FMOD_INITFLAGS flags,
-    void *extradriverdata) {
+    FMOD_STUDIO_SYSTEM* system,
+    int maxchannels,
+    FMOD_STUDIO_INITFLAGS studioflags,
+    FMOD_INITFLAGS flags,
+    void* extradriverdata
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (extradriverdata) {
@@ -471,8 +507,8 @@ FMOD_RESULT F_API FMOD_Studio_System_Initialize(
 
     GuestHandle<FMOD_SYSTEM> core = CurrentCoreSystem();
     if (!core) {
-        FMOD_SYSTEM *cs = nullptr;
-        FMOD_RESULT cr = StudioGetCoreInternal(system, &cs);
+        FMOD_SYSTEM* cs = nullptr;
+        FMOD_RESULT cr  = StudioGetCoreInternal(system, &cs);
         if (cr != FMOD_OK || !cs) return FMOD_ERR_INITIALIZATION;
         core = CurrentCoreSystem();
     }
@@ -483,9 +519,10 @@ FMOD_RESULT F_API FMOD_Studio_System_Initialize(
     int32_t r;
     {
         ApiScope scope;
-        r = wire::Studio_System_Initialize(h, static_cast<int32_t>(maxchannels),
-                              static_cast<uint32_t>(studioflags),
-                              static_cast<uint32_t>(flags));
+        r = wire::Studio_System_Initialize(
+            h, static_cast<int32_t>(maxchannels), static_cast<uint32_t>(studioflags),
+            static_cast<uint32_t>(flags)
+        );
     }
     if (r == FMOD_OK) {
         ActivateSystemAudio(core);
@@ -495,28 +532,31 @@ FMOD_RESULT F_API FMOD_Studio_System_Initialize(
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_Update(FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_Update(FMOD_STUDIO_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     /* Defer frame update while background bank loader owns g_api_lock */
     if (!TryAcquireApiLock()) return FMOD_OK;
     uint32_t saved = ScratchGetCursor();
-    int32_t r = wire::Studio_System_Update(h);
+    int32_t r      = wire::Studio_System_Update(h);
     ScratchSetCursor(saved);
     ReleaseApiLock();
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_FlushCommands(FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_FlushCommands(FMOD_STUDIO_SYSTEM* system)
+{
     return StudioCall0(wire::Studio_System_FlushCommands, system);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_FlushSampleLoading(
-    FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_FlushSampleLoading(FMOD_STUDIO_SYSTEM* system)
+{
     return StudioCall0(wire::Studio_System_FlushSampleLoading, system);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_UnloadAll(FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_UnloadAll(FMOD_STUDIO_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     int32_t r;
@@ -535,68 +575,78 @@ FMOD_RESULT F_API FMOD_Studio_System_UnloadAll(FMOD_STUDIO_SYSTEM *system) {
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetEvent(
-    FMOD_STUDIO_SYSTEM *system, const char *pathOrID,
-    FMOD_STUDIO_EVENTDESCRIPTION **event) {
+    FMOD_STUDIO_SYSTEM* system, const char* pathOrID, FMOD_STUDIO_EVENTDESCRIPTION** event
+)
+{
     return StudioLookupByPath(wire::Studio_System_GetEvent, system, pathOrID, event);
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetEventByID(
-    FMOD_STUDIO_SYSTEM *system, const FMOD_GUID *id,
-    FMOD_STUDIO_EVENTDESCRIPTION **event) {
-    return StudioLookupByID(wire::Studio_System_GetEventByID, system, id,
-                            event, true);
+    FMOD_STUDIO_SYSTEM* system, const FMOD_GUID* id, FMOD_STUDIO_EVENTDESCRIPTION** event
+)
+{
+    return StudioLookupByID(wire::Studio_System_GetEventByID, system, id, event, true);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetBus(FMOD_STUDIO_SYSTEM *system,
-                                            const char *pathOrID,
-                                            FMOD_STUDIO_BUS **bus) {
+FMOD_RESULT F_API FMOD_Studio_System_GetBus(
+    FMOD_STUDIO_SYSTEM* system, const char* pathOrID, FMOD_STUDIO_BUS** bus
+)
+{
     return StudioLookupByPath(wire::Studio_System_GetBus, system, pathOrID, bus);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetBusByID(FMOD_STUDIO_SYSTEM *system,
-                                                const FMOD_GUID *id,
-                                                FMOD_STUDIO_BUS **bus) {
+FMOD_RESULT F_API FMOD_Studio_System_GetBusByID(
+    FMOD_STUDIO_SYSTEM* system, const FMOD_GUID* id, FMOD_STUDIO_BUS** bus
+)
+{
     return StudioLookupByID(wire::Studio_System_GetBusByID, system, id, bus);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetVCA(FMOD_STUDIO_SYSTEM *system,
-                                            const char *pathOrID,
-                                            FMOD_STUDIO_VCA **vca) {
+FMOD_RESULT F_API FMOD_Studio_System_GetVCA(
+    FMOD_STUDIO_SYSTEM* system, const char* pathOrID, FMOD_STUDIO_VCA** vca
+)
+{
     return StudioLookupByPath(wire::Studio_System_GetVCA, system, pathOrID, vca);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetVCAByID(FMOD_STUDIO_SYSTEM *system,
-                                                const FMOD_GUID *id,
-                                                FMOD_STUDIO_VCA **vca) {
+FMOD_RESULT F_API FMOD_Studio_System_GetVCAByID(
+    FMOD_STUDIO_SYSTEM* system, const FMOD_GUID* id, FMOD_STUDIO_VCA** vca
+)
+{
     return StudioLookupByID(wire::Studio_System_GetVCAByID, system, id, vca);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetBank(FMOD_STUDIO_SYSTEM *system,
-                                             const char *pathOrID,
-                                             FMOD_STUDIO_BANK **bank) {
+FMOD_RESULT F_API FMOD_Studio_System_GetBank(
+    FMOD_STUDIO_SYSTEM* system, const char* pathOrID, FMOD_STUDIO_BANK** bank
+)
+{
     return StudioLookupByPath(wire::Studio_System_GetBank, system, pathOrID, bank);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetBankByID(FMOD_STUDIO_SYSTEM *system,
-                                                 const FMOD_GUID *id,
-                                                 FMOD_STUDIO_BANK **bank) {
+FMOD_RESULT F_API FMOD_Studio_System_GetBankByID(
+    FMOD_STUDIO_SYSTEM* system, const FMOD_GUID* id, FMOD_STUDIO_BANK** bank
+)
+{
     return StudioLookupByID(wire::Studio_System_GetBankByID, system, id, bank);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetBankCount(FMOD_STUDIO_SYSTEM *system,
-                                                  int *count) {
+FMOD_RESULT F_API FMOD_Studio_System_GetBankCount(FMOD_STUDIO_SYSTEM* system, int* count)
+{
     return StudioGet1<int32_t>(wire::Studio_System_GetBankCount, system, count);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetBankList(FMOD_STUDIO_SYSTEM *system,
-                                                 FMOD_STUDIO_BANK **array,
-                                                 int capacity, int *count) {
-    return FetchHandleList(wire::Studio_System_GetBankList, system, array,
-                           capacity, count);
+FMOD_RESULT F_API FMOD_Studio_System_GetBankList(
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_BANK** array, int capacity, int* count
+)
+{
+    return FetchHandleList(
+        wire::Studio_System_GetBankList, system, array, capacity, count
+    );
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_LookupID(FMOD_STUDIO_SYSTEM *system,
-                                              const char *path, FMOD_GUID *id) {
+FMOD_RESULT F_API
+FMOD_Studio_System_LookupID(FMOD_STUDIO_SYSTEM* system, const char* path, FMOD_GUID* id)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!path || !id) return FMOD_ERR_INVALID_PARAM;
@@ -614,15 +664,16 @@ FMOD_RESULT F_API FMOD_Studio_System_LookupID(FMOD_STUDIO_SYSTEM *system,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_LookupPath(FMOD_STUDIO_SYSTEM *system,
-                                                const FMOD_GUID *id, char *path,
-                                                int size, int *retrieved) {
+FMOD_RESULT F_API FMOD_Studio_System_LookupPath(
+    FMOD_STUDIO_SYSTEM* system, const FMOD_GUID* id, char* path, int size, int* retrieved
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!id || size < 0 || (!path && size > 0)) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
-    faux_wire_guid wg{};
+    faux_wire_guid wg {};
     memcpy(&wg, id, sizeof(wg));
     auto p_id = scope.in_pod(wg);
     if (!p_id) return FMOD_ERR_MEMORY;
@@ -648,8 +699,12 @@ FMOD_RESULT F_API FMOD_Studio_System_LookupPath(FMOD_STUDIO_SYSTEM *system,
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_LoadBankFile(
-    FMOD_STUDIO_SYSTEM *system, const char *filename,
-    FMOD_STUDIO_LOAD_BANK_FLAGS flags, FMOD_STUDIO_BANK **bank) {
+    FMOD_STUDIO_SYSTEM* system,
+    const char* filename,
+    FMOD_STUDIO_LOAD_BANK_FLAGS flags,
+    FMOD_STUDIO_BANK** bank
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!filename) return FMOD_ERR_INVALID_PARAM;
@@ -661,9 +716,9 @@ FMOD_RESULT F_API FMOD_Studio_System_LoadBankFile(
         auto g_fn  = scope.dup_str(filename);
         auto p_out = scope.alloc<GuestHandle<FMOD_STUDIO_BANK>>();
         if (!g_fn || !p_out) return FMOD_ERR_MEMORY;
-        if (wire::Studio_System_LoadBankFile.raw(&r, h, g_fn,
-                                            static_cast<uint32_t>(flags),
-                                            p_out) != 0) {
+        if (wire::Studio_System_LoadBankFile.raw(
+                &r, h, g_fn, static_cast<uint32_t>(flags), p_out
+            ) != 0) {
             return FMOD_ERR_INTERNAL;
         }
         if (r == FMOD_OK) {
@@ -674,7 +729,7 @@ FMOD_RESULT F_API FMOD_Studio_System_LoadBankFile(
 
     /* Fallback only when WASI cannot find the file (e.g. missing/mismatched fs_root) */
     if (r == FMOD_ERR_FILE_NOTFOUND) {
-        void *host_data = nullptr;
+        void* host_data   = nullptr;
         uint32_t host_len = 0;
         if (ReadHostFileAll(filename, &host_data, &host_len) == 0) {
             Log(kLogWarn,
@@ -682,7 +737,8 @@ FMOD_RESULT F_API FMOD_Studio_System_LoadBankFile(
                 filename);
             ApiScope scope;
             FMOD_RESULT mr = LoadBankPointTracked(
-                h, host_data, host_len, static_cast<uint32_t>(flags), bank);
+                h, host_data, host_len, static_cast<uint32_t>(flags), bank
+            );
             free(host_data);
             return mr;
         }
@@ -691,45 +747,54 @@ FMOD_RESULT F_API FMOD_Studio_System_LoadBankFile(
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_LoadBankMemory(
-    FMOD_STUDIO_SYSTEM *system, const char *buffer, int length,
+    FMOD_STUDIO_SYSTEM* system, const char* buffer, int length,
     FMOD_STUDIO_LOAD_MEMORY_MODE mode, FMOD_STUDIO_LOAD_BANK_FLAGS flags,
-    FMOD_STUDIO_BANK **bank) {
+    FMOD_STUDIO_BANK** bank
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!buffer || length <= 0) return FMOD_ERR_INVALID_PARAM;
     UNUSED(mode); /* Always use tracked 32B-aligned LOAD_MEMORY_POINT in Guest */
 
     ApiScope scope;
-    return LoadBankPointTracked(h, buffer, static_cast<uint32_t>(length),
-                                static_cast<uint32_t>(flags), bank);
+    return LoadBankPointTracked(
+        h, buffer, static_cast<uint32_t>(length), static_cast<uint32_t>(flags), bank
+    );
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetNumListeners(FMOD_STUDIO_SYSTEM *system,
-                                                     int *numlisteners) {
+FMOD_RESULT F_API
+FMOD_Studio_System_GetNumListeners(FMOD_STUDIO_SYSTEM* system, int* numlisteners)
+{
     return StudioGet1<int32_t>(wire::Studio_System_GetNumListeners, system, numlisteners);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_SetNumListeners(FMOD_STUDIO_SYSTEM *system,
-                                                     int numlisteners) {
+FMOD_RESULT F_API
+FMOD_Studio_System_SetNumListeners(FMOD_STUDIO_SYSTEM* system, int numlisteners)
+{
     return StudioSet1<int32_t>(wire::Studio_System_SetNumListeners, system, numlisteners);
 }
 
 #if FMOD_VERSION >= 0x00020000
-FMOD_RESULT F_API FMOD_Studio_System_GetListenerAttributes(
-    FMOD_STUDIO_SYSTEM *system, int index, FMOD_3D_ATTRIBUTES *attributes,
-    FMOD_VECTOR *attenuationposition) {
+FMOD_RESULT
+F_API FMOD_Studio_System_GetListenerAttributes(
+    FMOD_STUDIO_SYSTEM* system, int index, FMOD_3D_ATTRIBUTES* attributes,
+    FMOD_VECTOR* attenuationposition
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!attributes) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
-    auto p_attr  = scope.alloc<faux_wire_3d_attributes>();
-    auto p_atten = attenuationposition ? scope.alloc<faux_wire_vec3>()
-                                       : GuestPtr<faux_wire_vec3>(0);
+    auto p_attr = scope.alloc<faux_wire_3d_attributes>();
+    auto p_atten =
+        attenuationposition ? scope.alloc<faux_wire_vec3>() : GuestPtr<faux_wire_vec3>(0);
     if (!p_attr || (attenuationposition && !p_atten)) return FMOD_ERR_MEMORY;
 
     int32_t r = wire::Studio_System_GetListenerAttributes(
-        h, static_cast<int32_t>(index), p_attr, p_atten);
+        h, static_cast<int32_t>(index), p_attr, p_atten
+    );
     if (r == FMOD_OK) {
         faux_wire_3d_attributes wa = ReadVal(p_attr);
         memcpy(attributes, &wa, sizeof(*attributes));
@@ -742,31 +807,35 @@ FMOD_RESULT F_API FMOD_Studio_System_GetListenerAttributes(
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetListenerAttributes(
-    FMOD_STUDIO_SYSTEM *system, int index, const FMOD_3D_ATTRIBUTES *attributes,
-    const FMOD_VECTOR *attenuationposition) {
+    FMOD_STUDIO_SYSTEM* system, int index, const FMOD_3D_ATTRIBUTES* attributes,
+    const FMOD_VECTOR* attenuationposition
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!attributes) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
-    faux_wire_3d_attributes wa{};
+    faux_wire_3d_attributes wa {};
     memcpy(&wa, attributes, sizeof(wa));
     auto p_attr = scope.in_pod(wa);
     GuestPtr<faux_wire_vec3> p_atten(0);
     if (attenuationposition) {
-        faux_wire_vec3 wv{};
+        faux_wire_vec3 wv {};
         memcpy(&wv, attenuationposition, sizeof(wv));
         p_atten = scope.in_pod(wv);
         if (!p_atten) return FMOD_ERR_MEMORY;
     }
     if (!p_attr) return FMOD_ERR_MEMORY;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_System_SetListenerAttributes(
-            h, static_cast<int32_t>(index), p_attr, p_atten));
+    return static_cast<FMOD_RESULT>(wire::Studio_System_SetListenerAttributes(
+        h, static_cast<int32_t>(index), p_attr, p_atten
+    ));
 }
 #else
 FMOD_RESULT F_API FMOD_Studio_System_GetListenerAttributes(
-    FMOD_STUDIO_SYSTEM *system, int index, FMOD_3D_ATTRIBUTES *attributes) {
+    FMOD_STUDIO_SYSTEM* system, int index, FMOD_3D_ATTRIBUTES* attributes
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!attributes) return FMOD_ERR_INVALID_PARAM;
@@ -776,7 +845,8 @@ FMOD_RESULT F_API FMOD_Studio_System_GetListenerAttributes(
     if (!p_attr) return FMOD_ERR_MEMORY;
 
     int32_t r = wire::Studio_System_GetListenerAttributes(
-        h, static_cast<int32_t>(index), p_attr, GuestPtr<faux_wire_vec3>(0));
+        h, static_cast<int32_t>(index), p_attr, GuestPtr<faux_wire_vec3>(0)
+    );
     if (r == FMOD_OK) {
         faux_wire_3d_attributes wa = ReadVal(p_attr);
         memcpy(attributes, &wa, sizeof(*attributes));
@@ -785,38 +855,45 @@ FMOD_RESULT F_API FMOD_Studio_System_GetListenerAttributes(
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetListenerAttributes(
-    FMOD_STUDIO_SYSTEM *system, int index, FMOD_3D_ATTRIBUTES *attributes) {
+    FMOD_STUDIO_SYSTEM* system, int index, FMOD_3D_ATTRIBUTES* attributes
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!attributes) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
-    faux_wire_3d_attributes wa{};
+    faux_wire_3d_attributes wa {};
     memcpy(&wa, attributes, sizeof(wa));
     auto p_attr = scope.in_pod(wa);
     if (!p_attr) return FMOD_ERR_MEMORY;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_System_SetListenerAttributes(
-            h, static_cast<int32_t>(index), p_attr, GuestPtr<const faux_wire_vec3>(0)));
+    return static_cast<FMOD_RESULT>(wire::Studio_System_SetListenerAttributes(
+        h, static_cast<int32_t>(index), p_attr, GuestPtr<const faux_wire_vec3>(0)
+    ));
 }
 #endif
 
-FMOD_RESULT F_API FMOD_Studio_System_GetListenerWeight(
-    FMOD_STUDIO_SYSTEM *system, int index, float *weight) {
-    return StudioGetIndexed1<float>(wire::Studio_System_GetListenerWeight,
-                                    system, index, weight);
+FMOD_RESULT F_API
+FMOD_Studio_System_GetListenerWeight(FMOD_STUDIO_SYSTEM* system, int index, float* weight)
+{
+    return StudioGetIndexed1<float>(
+        wire::Studio_System_GetListenerWeight, system, index, weight
+    );
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_SetListenerWeight(
-    FMOD_STUDIO_SYSTEM *system, int index, float weight) {
-    return StudioSetIndexed1<float>(wire::Studio_System_SetListenerWeight,
-                                    system, index, weight);
+FMOD_RESULT F_API
+FMOD_Studio_System_SetListenerWeight(FMOD_STUDIO_SYSTEM* system, int index, float weight)
+{
+    return StudioSetIndexed1<float>(
+        wire::Studio_System_SetListenerWeight, system, index, weight
+    );
 }
 
 #if FMOD_VERSION >= 0x00020000
 FMOD_RESULT F_API FMOD_Studio_System_GetCPUUsage(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_CPU_USAGE *usage,
-    FMOD_CPU_USAGE *usage_core) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_CPU_USAGE* usage, FMOD_CPU_USAGE* usage_core
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -833,10 +910,10 @@ FMOD_RESULT F_API FMOD_Studio_System_GetCPUUsage(
         }
         if (usage_core) {
             memset(usage_core, 0, sizeof(*usage_core));
-            usage_core->dsp = u.dsp;
-            usage_core->stream = u.stream;
-            usage_core->geometry = u.geometry;
-            usage_core->update = u.update;
+            usage_core->dsp          = u.dsp;
+            usage_core->stream       = u.stream;
+            usage_core->geometry     = u.geometry;
+            usage_core->update       = u.update;
             usage_core->convolution1 = u.convolution1;
             usage_core->convolution2 = u.convolution2;
         }
@@ -844,8 +921,9 @@ FMOD_RESULT F_API FMOD_Studio_System_GetCPUUsage(
     return static_cast<FMOD_RESULT>(r);
 }
 #else
-FMOD_RESULT F_API FMOD_Studio_System_GetCPUUsage(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_CPU_USAGE *usage) {
+FMOD_RESULT F_API
+FMOD_Studio_System_GetCPUUsage(FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_CPU_USAGE* usage)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!usage) return FMOD_ERR_INVALID_PARAM;
@@ -857,18 +935,20 @@ FMOD_RESULT F_API FMOD_Studio_System_GetCPUUsage(
     int32_t r = wire::Studio_System_GetCPUUsage(h, p_u);
     if (r == FMOD_OK) {
         faux_wire_cpu_usage u = ReadVal(p_u);
-        usage->dspusage = u.dsp;
-        usage->streamusage = u.stream;
-        usage->geometryusage = u.geometry;
-        usage->updateusage = u.update;
-        usage->studiousage = u.studio;
+        usage->dspusage       = u.dsp;
+        usage->streamusage    = u.stream;
+        usage->geometryusage  = u.geometry;
+        usage->updateusage    = u.update;
+        usage->studiousage    = u.studio;
     }
     return static_cast<FMOD_RESULT>(r);
 }
 #endif
 
 FMOD_RESULT F_API FMOD_Studio_System_GetBufferUsage(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_BUFFER_USAGE *usage) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_BUFFER_USAGE* usage
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!usage) return FMOD_ERR_INVALID_PARAM;
@@ -885,25 +965,28 @@ FMOD_RESULT F_API FMOD_Studio_System_GetBufferUsage(
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_ResetBufferUsage(
-    FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_ResetBufferUsage(FMOD_STUDIO_SYSTEM* system)
+{
     return StudioCall0(wire::Studio_System_ResetBufferUsage, system);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_SetUserData(FMOD_STUDIO_SYSTEM *system,
-                                                 void *userdata) {
+FMOD_RESULT F_API
+FMOD_Studio_System_SetUserData(FMOD_STUDIO_SYSTEM* system, void* userdata)
+{
     return StudioSetUserData(system, userdata);
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetUserData(FMOD_STUDIO_SYSTEM *system,
-                                                 void **userdata) {
+FMOD_RESULT F_API
+FMOD_Studio_System_GetUserData(FMOD_STUDIO_SYSTEM* system, void** userdata)
+{
     return StudioGetUserData(system, userdata);
 }
 
 #if FMOD_VERSION >= 0x00020000
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterByName(
-    FMOD_STUDIO_SYSTEM *system, const char *name, float *value,
-    float *finalvalue) {
+    FMOD_STUDIO_SYSTEM* system, const char* name, float* value, float* finalvalue
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name) return FMOD_ERR_INVALID_PARAM;
@@ -923,8 +1006,9 @@ FMOD_RESULT F_API FMOD_Studio_System_GetParameterByName(
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetParameterByName(
-    FMOD_STUDIO_SYSTEM *system, const char *name, float value,
-    FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_SYSTEM* system, const char* name, float value, FMOD_BOOL ignoreseekspeed
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name) return FMOD_ERR_INVALID_PARAM;
@@ -932,22 +1016,27 @@ FMOD_RESULT F_API FMOD_Studio_System_SetParameterByName(
     ApiScope scope;
     auto g_name = scope.dup_str(name);
     if (!g_name) return FMOD_ERR_MEMORY;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_System_SetParameterByName(h, g_name, value,
-                                       static_cast<int32_t>(ignoreseekspeed)));
+    return static_cast<FMOD_RESULT>(wire::Studio_System_SetParameterByName(
+        h, g_name, value, static_cast<int32_t>(ignoreseekspeed)
+    ));
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetParameterByNameWithLabel(
-    FMOD_STUDIO_SYSTEM *system, const char *name, const char *label,
-    FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_SYSTEM* system, const char* name, const char* label,
+    FMOD_BOOL ignoreseekspeed
+)
+{
     UNUSED(system, name, label, ignoreseekspeed);
-    return Reject("FMOD_Studio_System_SetParameterByNameWithLabel",
-                  "labeled global parameter");
+    return Reject(
+        "FMOD_Studio_System_SetParameterByNameWithLabel", "labeled global parameter"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterByID(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_PARAMETER_ID id, float *value,
-    float *finalvalue) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_PARAMETER_ID id, float* value,
+    float* finalvalue
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -965,40 +1054,52 @@ FMOD_RESULT F_API FMOD_Studio_System_GetParameterByID(
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetParameterByID(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_PARAMETER_ID id, float value,
-    FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_SYSTEM* system,
+    FMOD_STUDIO_PARAMETER_ID id,
+    float value,
+    FMOD_BOOL ignoreseekspeed
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_System_SetParameterByID(h, id.data1, id.data2, value,
-                                     static_cast<int32_t>(ignoreseekspeed)));
+    return static_cast<FMOD_RESULT>(wire::Studio_System_SetParameterByID(
+        h, id.data1, id.data2, value, static_cast<int32_t>(ignoreseekspeed)
+    ));
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetParameterByIDWithLabel(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_PARAMETER_ID id, const char *label,
-    FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_PARAMETER_ID id, const char* label,
+    FMOD_BOOL ignoreseekspeed
+)
+{
     UNUSED(system, id, label, ignoreseekspeed);
-    return Reject("FMOD_Studio_System_SetParameterByIDWithLabel",
-                  "labeled global parameter");
+    return Reject(
+        "FMOD_Studio_System_SetParameterByIDWithLabel", "labeled global parameter"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetParametersByIDs(
-    FMOD_STUDIO_SYSTEM *system, const FMOD_STUDIO_PARAMETER_ID *ids,
-    float *values, int count, FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_SYSTEM* system, const FMOD_STUDIO_PARAMETER_ID* ids, float* values,
+    int count, FMOD_BOOL ignoreseekspeed
+)
+{
     if (!ids || !values || count <= 0) return FMOD_ERR_INVALID_PARAM;
     for (int i = 0; i < count; i++) {
         FMOD_RESULT r = FMOD_Studio_System_SetParameterByID(
-            system, ids[i], values[i], ignoreseekspeed);
+            system, ids[i], values[i], ignoreseekspeed
+        );
         if (r != FMOD_OK) return r;
     }
     return FMOD_OK;
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterDescriptionByName(
-    FMOD_STUDIO_SYSTEM *system, const char *name,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_SYSTEM* system, const char* name,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name || !parameter) return FMOD_ERR_INVALID_PARAM;
@@ -1014,8 +1115,10 @@ FMOD_RESULT F_API FMOD_Studio_System_GetParameterDescriptionByName(
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterDescriptionByID(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_PARAMETER_ID id,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_PARAMETER_ID id,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!parameter) return FMOD_ERR_INVALID_PARAM;
@@ -1024,40 +1127,50 @@ FMOD_RESULT F_API FMOD_Studio_System_GetParameterDescriptionByID(
     auto p_out = scope.alloc<faux_wire_param_desc>();
     if (!p_out) return FMOD_ERR_MEMORY;
 
-    int32_t r = wire::Studio_System_GetParameterDescriptionByID(h, id.data1, id.data2, p_out);
+    int32_t r =
+        wire::Studio_System_GetParameterDescriptionByID(h, id.data1, id.data2, p_out);
     if (r == FMOD_OK) FillHostParamDesc(ReadVal(p_out), parameter);
     return static_cast<FMOD_RESULT>(r);
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterLabelByName(
-    FMOD_STUDIO_SYSTEM *system, const char *name, int labelindex, char *label,
-    int size, int *retrieved) {
+    FMOD_STUDIO_SYSTEM* system, const char* name, int labelindex, char* label, int size,
+    int* retrieved
+)
+{
     UNUSED(system, name, labelindex, label, size, retrieved);
     return Reject("FMOD_Studio_System_GetParameterLabelByName", "parameter labels");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterLabelByID(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_PARAMETER_ID id, int labelindex,
-    char *label, int size, int *retrieved) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_PARAMETER_ID id, int labelindex, char* label,
+    int size, int* retrieved
+)
+{
     UNUSED(system, id, labelindex, label, size, retrieved);
     return Reject("FMOD_Studio_System_GetParameterLabelByID", "parameter labels");
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_GetParameterDescriptionCount(
-    FMOD_STUDIO_SYSTEM *system, int *count) {
+FMOD_RESULT F_API
+FMOD_Studio_System_GetParameterDescriptionCount(FMOD_STUDIO_SYSTEM* system, int* count)
+{
     UNUSED(system, count);
     return Reject("FMOD_Studio_System_GetParameterDescriptionCount", "global param list");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetParameterDescriptionList(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_PARAMETER_DESCRIPTION *array,
-    int capacity, int *count) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_PARAMETER_DESCRIPTION* array, int capacity,
+    int* count
+)
+{
     UNUSED(system, array, capacity, count);
     return Reject("FMOD_Studio_System_GetParameterDescriptionList", "global param list");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetMemoryUsage(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_MEMORY_USAGE *memoryusage) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_MEMORY_USAGE* memoryusage
+)
+{
     UNUSED(system, memoryusage);
     return Reject("FMOD_Studio_System_GetMemoryUsage", "studio memory usage");
 }
@@ -1065,68 +1178,93 @@ FMOD_RESULT F_API FMOD_Studio_System_GetMemoryUsage(
 
 /* Studio::System boundary rejects */
 FMOD_RESULT F_API FMOD_Studio_System_SetCallback(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_SYSTEM_CALLBACK callback,
-    FMOD_STUDIO_SYSTEM_CALLBACK_TYPE callbackmask) {
+    FMOD_STUDIO_SYSTEM* system,
+    FMOD_STUDIO_SYSTEM_CALLBACK callback,
+    FMOD_STUDIO_SYSTEM_CALLBACK_TYPE callbackmask
+)
+{
     UNUSED(system, callback, callbackmask);
     return Reject("FMOD_Studio_System_SetCallback", "native callback");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_RegisterPlugin(
-    FMOD_STUDIO_SYSTEM *system, const FMOD_DSP_DESCRIPTION *description) {
+    FMOD_STUDIO_SYSTEM* system, const FMOD_DSP_DESCRIPTION* description
+)
+{
     UNUSED(system, description);
     return Reject("FMOD_Studio_System_RegisterPlugin", "DSP plugin struct");
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_UnregisterPlugin(
-    FMOD_STUDIO_SYSTEM *system, const char *name) {
+FMOD_RESULT F_API
+FMOD_Studio_System_UnregisterPlugin(FMOD_STUDIO_SYSTEM* system, const char* name)
+{
     UNUSED(system, name);
     return Reject("FMOD_Studio_System_UnregisterPlugin", "DSP plugin struct");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetAdvancedSettings(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_ADVANCEDSETTINGS *settings) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_ADVANCEDSETTINGS* settings
+)
+{
     UNUSED(system, settings);
-    return Reject("FMOD_Studio_System_GetAdvancedSettings",
-                  "FMOD_STUDIO_ADVANCEDSETTINGS contains pointers");
+    return Reject(
+        "FMOD_Studio_System_GetAdvancedSettings",
+        "FMOD_STUDIO_ADVANCEDSETTINGS contains pointers"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_SetAdvancedSettings(
-    FMOD_STUDIO_SYSTEM *system, FMOD_STUDIO_ADVANCEDSETTINGS *settings) {
+    FMOD_STUDIO_SYSTEM* system, FMOD_STUDIO_ADVANCEDSETTINGS* settings
+)
+{
     UNUSED(system, settings);
-    return Reject("FMOD_Studio_System_SetAdvancedSettings",
-                  "FMOD_STUDIO_ADVANCEDSETTINGS contains pointers");
+    return Reject(
+        "FMOD_Studio_System_SetAdvancedSettings",
+        "FMOD_STUDIO_ADVANCEDSETTINGS contains pointers"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_LoadBankCustom(
-    FMOD_STUDIO_SYSTEM *system, const FMOD_STUDIO_BANK_INFO *info,
-    FMOD_STUDIO_LOAD_BANK_FLAGS flags, FMOD_STUDIO_BANK **bank) {
+    FMOD_STUDIO_SYSTEM* system,
+    const FMOD_STUDIO_BANK_INFO* info,
+    FMOD_STUDIO_LOAD_BANK_FLAGS flags,
+    FMOD_STUDIO_BANK** bank
+)
+{
     UNUSED(system, info, flags, bank);
     return Reject("FMOD_Studio_System_LoadBankCustom", "native file callbacks");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_GetSoundInfo(
-    FMOD_STUDIO_SYSTEM *system, const char *key, FMOD_STUDIO_SOUND_INFO *info) {
+    FMOD_STUDIO_SYSTEM* system, const char* key, FMOD_STUDIO_SOUND_INFO* info
+)
+{
     UNUSED(system, key, info);
-    return Reject("FMOD_Studio_System_GetSoundInfo",
-                  "FMOD_STUDIO_SOUND_INFO contains pointers");
+    return Reject(
+        "FMOD_Studio_System_GetSoundInfo", "FMOD_STUDIO_SOUND_INFO contains pointers"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_StartCommandCapture(
-    FMOD_STUDIO_SYSTEM *system, const char *filename,
-    FMOD_STUDIO_COMMANDCAPTURE_FLAGS flags) {
+    FMOD_STUDIO_SYSTEM* system, const char* filename,
+    FMOD_STUDIO_COMMANDCAPTURE_FLAGS flags
+)
+{
     UNUSED(system, filename, flags);
     return Reject("FMOD_Studio_System_StartCommandCapture", "diagnostic only");
 }
 
-FMOD_RESULT F_API FMOD_Studio_System_StopCommandCapture(
-    FMOD_STUDIO_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_Studio_System_StopCommandCapture(FMOD_STUDIO_SYSTEM* system)
+{
     UNUSED(system);
     return Reject("FMOD_Studio_System_StopCommandCapture", "diagnostic only");
 }
 
 FMOD_RESULT F_API FMOD_Studio_System_LoadCommandReplay(
-    FMOD_STUDIO_SYSTEM *system, const char *filename,
-    FMOD_STUDIO_COMMANDREPLAY_FLAGS flags, FMOD_STUDIO_COMMANDREPLAY **replay) {
+    FMOD_STUDIO_SYSTEM* system, const char* filename,
+    FMOD_STUDIO_COMMANDREPLAY_FLAGS flags, FMOD_STUDIO_COMMANDREPLAY** replay
+)
+{
     UNUSED(system, filename, flags, replay);
     return Reject("FMOD_Studio_System_LoadCommandReplay", "diagnostic only");
 }
@@ -1135,21 +1273,24 @@ FMOD_RESULT F_API FMOD_Studio_System_LoadCommandReplay(
 /* Studio Bank                                                        */
 /* ------------------------------------------------------------------ */
 
-FMOD_BOOL F_API FMOD_Studio_Bank_IsValid(FMOD_STUDIO_BANK *bank) {
+FMOD_BOOL F_API FMOD_Studio_Bank_IsValid(FMOD_STUDIO_BANK* bank)
+{
     return StudioIsValid(wire::Studio_Bank_IsValid, bank);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetID(FMOD_STUDIO_BANK *bank,
-                                         FMOD_GUID *id) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetID(FMOD_STUDIO_BANK* bank, FMOD_GUID* id)
+{
     return StudioGetID(wire::Studio_Bank_GetID, bank, id);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetPath(FMOD_STUDIO_BANK *bank, char *path,
-                                           int size, int *retrieved) {
+FMOD_RESULT F_API
+FMOD_Studio_Bank_GetPath(FMOD_STUDIO_BANK* bank, char* path, int size, int* retrieved)
+{
     return StudioGetPath(wire::Studio_Bank_GetPath, bank, path, size, retrieved);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_Unload(FMOD_STUDIO_BANK *bank) {
+FMOD_RESULT F_API FMOD_Studio_Bank_Unload(FMOD_STUDIO_BANK* bank)
+{
     auto h = RequireHandle(bank);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     ReclaimObjectUserData(h);
@@ -1170,32 +1311,38 @@ FMOD_RESULT F_API FMOD_Studio_Bank_Unload(FMOD_STUDIO_BANK *bank) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_LoadSampleData(FMOD_STUDIO_BANK *bank) {
+FMOD_RESULT F_API FMOD_Studio_Bank_LoadSampleData(FMOD_STUDIO_BANK* bank)
+{
     return StudioCall0(wire::Studio_Bank_LoadSampleData, bank);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_UnloadSampleData(FMOD_STUDIO_BANK *bank) {
+FMOD_RESULT F_API FMOD_Studio_Bank_UnloadSampleData(FMOD_STUDIO_BANK* bank)
+{
     return StudioCall0(wire::Studio_Bank_UnloadSampleData, bank);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetLoadingState(
-    FMOD_STUDIO_BANK *bank, FMOD_STUDIO_LOADING_STATE *state) {
+FMOD_RESULT F_API
+FMOD_Studio_Bank_GetLoadingState(FMOD_STUDIO_BANK* bank, FMOD_STUDIO_LOADING_STATE* state)
+{
     return StudioGet1<int32_t>(wire::Studio_Bank_GetLoadingState, bank, state);
 }
 
 FMOD_RESULT F_API FMOD_Studio_Bank_GetSampleLoadingState(
-    FMOD_STUDIO_BANK *bank, FMOD_STUDIO_LOADING_STATE *state) {
+    FMOD_STUDIO_BANK* bank, FMOD_STUDIO_LOADING_STATE* state
+)
+{
     return StudioGet1<int32_t>(wire::Studio_Bank_GetSampleLoadingState, bank, state);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetStringCount(FMOD_STUDIO_BANK *bank,
-                                                  int *count) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetStringCount(FMOD_STUDIO_BANK* bank, int* count)
+{
     return StudioGet1<int32_t>(wire::Studio_Bank_GetStringCount, bank, count);
 }
 
 FMOD_RESULT F_API FMOD_Studio_Bank_GetStringInfo(
-    FMOD_STUDIO_BANK *bank, int index, FMOD_GUID *id, char *path, int size,
-    int *retrieved) {
+    FMOD_STUDIO_BANK* bank, int index, FMOD_GUID* id, char* path, int size, int* retrieved
+)
+{
     auto h = RequireHandle(bank);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (size < 0 || (!path && size > 0)) return FMOD_ERR_INVALID_PARAM;
@@ -1220,7 +1367,8 @@ FMOD_RESULT F_API FMOD_Studio_Bank_GetStringInfo(
     }
 
     int32_t r = wire::Studio_Bank_GetStringInfo(
-        h, static_cast<int32_t>(index), p_id, g_buf, wire_size, p_ret);
+        h, static_cast<int32_t>(index), p_id, g_buf, wire_size, p_ret
+    );
     if (r == FMOD_OK || r == FMOD_ERR_TRUNCATED) {
         if (id) {
             faux_wire_guid wg = ReadVal(p_id);
@@ -1232,46 +1380,49 @@ FMOD_RESULT F_API FMOD_Studio_Bank_GetStringInfo(
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetEventCount(FMOD_STUDIO_BANK *bank,
-                                                 int *count) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetEventCount(FMOD_STUDIO_BANK* bank, int* count)
+{
     return StudioGet1<int32_t>(wire::Studio_Bank_GetEventCount, bank, count);
 }
 
 FMOD_RESULT F_API FMOD_Studio_Bank_GetEventList(
-    FMOD_STUDIO_BANK *bank, FMOD_STUDIO_EVENTDESCRIPTION **array, int capacity,
-    int *count) {
+    FMOD_STUDIO_BANK* bank, FMOD_STUDIO_EVENTDESCRIPTION** array, int capacity, int* count
+)
+{
     return FetchHandleList(wire::Studio_Bank_GetEventList, bank, array, capacity, count);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetBusCount(FMOD_STUDIO_BANK *bank,
-                                               int *count) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetBusCount(FMOD_STUDIO_BANK* bank, int* count)
+{
     return StudioGet1<int32_t>(wire::Studio_Bank_GetBusCount, bank, count);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetBusList(FMOD_STUDIO_BANK *bank,
-                                              FMOD_STUDIO_BUS **array,
-                                              int capacity, int *count) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetBusList(
+    FMOD_STUDIO_BANK* bank, FMOD_STUDIO_BUS** array, int capacity, int* count
+)
+{
     return FetchHandleList(wire::Studio_Bank_GetBusList, bank, array, capacity, count);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetVCACount(FMOD_STUDIO_BANK *bank,
-                                               int *count) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetVCACount(FMOD_STUDIO_BANK* bank, int* count)
+{
     return StudioGet1<int32_t>(wire::Studio_Bank_GetVCACount, bank, count);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetVCAList(FMOD_STUDIO_BANK *bank,
-                                              FMOD_STUDIO_VCA **array,
-                                              int capacity, int *count) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetVCAList(
+    FMOD_STUDIO_BANK* bank, FMOD_STUDIO_VCA** array, int capacity, int* count
+)
+{
     return FetchHandleList(wire::Studio_Bank_GetVCAList, bank, array, capacity, count);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_GetUserData(FMOD_STUDIO_BANK *bank,
-                                               void **userdata) {
+FMOD_RESULT F_API FMOD_Studio_Bank_GetUserData(FMOD_STUDIO_BANK* bank, void** userdata)
+{
     return StudioGetUserData(bank, userdata);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bank_SetUserData(FMOD_STUDIO_BANK *bank,
-                                               void *userdata) {
+FMOD_RESULT F_API FMOD_Studio_Bank_SetUserData(FMOD_STUDIO_BANK* bank, void* userdata)
+{
     return StudioSetUserData(bank, userdata);
 }
 
@@ -1279,32 +1430,42 @@ FMOD_RESULT F_API FMOD_Studio_Bank_SetUserData(FMOD_STUDIO_BANK *bank,
 /* Studio EventDescription                                            */
 /* ------------------------------------------------------------------ */
 
-FMOD_BOOL F_API FMOD_Studio_EventDescription_IsValid(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription) {
+FMOD_BOOL F_API
+FMOD_Studio_EventDescription_IsValid(FMOD_STUDIO_EVENTDESCRIPTION* eventdescription)
+{
     return StudioIsValid(wire::Studio_EventDescription_IsValid, eventdescription);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetID(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_GUID *id) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_GUID* id
+)
+{
     return StudioGetID(wire::Studio_EventDescription_GetID, eventdescription, id);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetPath(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, char *path, int size,
-    int *retrieved) {
-    return StudioGetPath(wire::Studio_EventDescription_GetPath,
-                         eventdescription, path, size, retrieved);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, char* path, int size, int* retrieved
+)
+{
+    return StudioGetPath(
+        wire::Studio_EventDescription_GetPath, eventdescription, path, size, retrieved
+    );
 }
 
-static FMOD_RESULT EventDescGetParamCountInternal(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int *count) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_GetParameterDescriptionCount,
-                               eventdescription, count);
+static FMOD_RESULT
+EventDescGetParamCountInternal(FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int* count)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_GetParameterDescriptionCount, eventdescription,
+        count
+    );
 }
 
 static FMOD_RESULT EventDescGetParamByIndexInternal(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int index,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int index,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     auto h = RequireHandle(eventdescription);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!parameter) return FMOD_ERR_INVALID_PARAM;
@@ -1313,14 +1474,19 @@ static FMOD_RESULT EventDescGetParamByIndexInternal(
     auto p_out = scope.alloc<faux_wire_param_desc>();
     if (!p_out) return FMOD_ERR_MEMORY;
 
-    int32_t r = wire::Studio_EventDescription_GetParameterDescriptionByIndex(h, static_cast<int32_t>(index), p_out);
+    int32_t r = wire::Studio_EventDescription_GetParameterDescriptionByIndex(
+        h, static_cast<int32_t>(index), p_out
+    );
     if (r == FMOD_OK) FillHostParamDesc(ReadVal(p_out), parameter);
     return static_cast<FMOD_RESULT>(r);
 }
 
 static FMOD_RESULT EventDescGetParamByNameInternal(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, const char *name,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription,
+    const char* name,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     auto h = RequireHandle(eventdescription);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name || !parameter) return FMOD_ERR_INVALID_PARAM;
@@ -1330,29 +1496,38 @@ static FMOD_RESULT EventDescGetParamByNameInternal(
     auto p_out  = scope.alloc<faux_wire_param_desc>();
     if (!g_name || !p_out) return FMOD_ERR_MEMORY;
 
-    int32_t r = wire::Studio_EventDescription_GetParameterDescriptionByName(h, g_name, p_out);
+    int32_t r =
+        wire::Studio_EventDescription_GetParameterDescriptionByName(h, g_name, p_out);
     if (r == FMOD_OK) FillHostParamDesc(ReadVal(p_out), parameter);
     return static_cast<FMOD_RESULT>(r);
 }
 
 #if FMOD_VERSION >= 0x00020000
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterDescriptionCount(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int *count) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int* count
+)
+{
     return EventDescGetParamCountInternal(eventdescription, count);
 }
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterDescriptionByIndex(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int index,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int index,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     return EventDescGetParamByIndexInternal(eventdescription, index, parameter);
 }
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterDescriptionByName(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, const char *name,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, const char* name,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     return EventDescGetParamByNameInternal(eventdescription, name, parameter);
 }
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterDescriptionByID(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_STUDIO_PARAMETER_ID id,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_STUDIO_PARAMETER_ID id,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     auto h = RequireHandle(eventdescription);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!parameter) return FMOD_ERR_INVALID_PARAM;
@@ -1361,122 +1536,171 @@ FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterDescriptionByID(
     auto p_out = scope.alloc<faux_wire_param_desc>();
     if (!p_out) return FMOD_ERR_MEMORY;
 
-    int32_t r = wire::Studio_EventDescription_GetParameterDescriptionByID(h, id.data1, id.data2, p_out);
+    int32_t r = wire::Studio_EventDescription_GetParameterDescriptionByID(
+        h, id.data1, id.data2, p_out
+    );
     if (r == FMOD_OK) FillHostParamDesc(ReadVal(p_out), parameter);
     return static_cast<FMOD_RESULT>(r);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterLabelByIndex(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int index, int labelindex,
-    char *label, int size, int *retrieved) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int index, int labelindex,
+    char* label, int size, int* retrieved
+)
+{
     UNUSED(eventdescription, index, labelindex, label, size, retrieved);
-    return Reject("FMOD_Studio_EventDescription_GetParameterLabelByIndex",
-                  "parameter labels");
+    return Reject(
+        "FMOD_Studio_EventDescription_GetParameterLabelByIndex", "parameter labels"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterLabelByName(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, const char *name,
-    int labelindex, char *label, int size, int *retrieved) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, const char* name, int labelindex,
+    char* label, int size, int* retrieved
+)
+{
     UNUSED(eventdescription, name, labelindex, label, size, retrieved);
-    return Reject("FMOD_Studio_EventDescription_GetParameterLabelByName",
-                  "parameter labels");
+    return Reject(
+        "FMOD_Studio_EventDescription_GetParameterLabelByName", "parameter labels"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterLabelByID(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_STUDIO_PARAMETER_ID id,
-    int labelindex, char *label, int size, int *retrieved) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_STUDIO_PARAMETER_ID id,
+    int labelindex, char* label, int size, int* retrieved
+)
+{
     UNUSED(eventdescription, id, labelindex, label, size, retrieved);
-    return Reject("FMOD_Studio_EventDescription_GetParameterLabelByID",
-                  "parameter labels");
+    return Reject(
+        "FMOD_Studio_EventDescription_GetParameterLabelByID", "parameter labels"
+    );
 }
 #else
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterCount(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int *count) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int* count
+)
+{
     return EventDescGetParamCountInternal(eventdescription, count);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameterByIndex(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int index,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int index,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     return EventDescGetParamByIndexInternal(eventdescription, index, parameter);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetParameter(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, const char *name,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *parameter) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription,
+    const char* name,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* parameter
+)
+{
     return EventDescGetParamByNameInternal(eventdescription, name, parameter);
 }
 #endif
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetLength(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int *length) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_GetLength,
-                               eventdescription, length);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int* length
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_GetLength, eventdescription, length
+    );
 }
 
 static FMOD_RESULT EventDescMinMaxInternal(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, float *min_out,
-    float *max_out) {
-    return StudioGet2<float>(wire::Studio_EventDescription_GetMinMaxDistance,
-                             eventdescription, min_out, max_out);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, float* min_out, float* max_out
+)
+{
+    return StudioGet2<float>(
+        wire::Studio_EventDescription_GetMinMaxDistance, eventdescription, min_out,
+        max_out
+    );
 }
 
 #if FMOD_VERSION >= 0x00020400
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetMinMaxDistance(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, float *min, float *max,
-    bool includeOverrides) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, float* min, float* max,
+    bool includeOverrides
+)
+{
     UNUSED(includeOverrides);
     return EventDescMinMaxInternal(eventdescription, min, max);
 }
 #elif FMOD_VERSION >= 0x00020000
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetMinMaxDistance(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, float *min, float *max) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, float* min, float* max
+)
+{
     return EventDescMinMaxInternal(eventdescription, min, max);
 }
 #else
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetMinimumDistance(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, float *distance) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, float* distance
+)
+{
     return EventDescMinMaxInternal(eventdescription, distance, nullptr);
 }
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetMaximumDistance(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, float *distance) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, float* distance
+)
+{
     return EventDescMinMaxInternal(eventdescription, nullptr, distance);
 }
 #endif
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetSoundSize(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, float *size) {
-    return StudioGet1<float>(wire::Studio_EventDescription_GetSoundSize,
-                             eventdescription, size);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, float* size
+)
+{
+    return StudioGet1<float>(
+        wire::Studio_EventDescription_GetSoundSize, eventdescription, size
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_IsSnapshot(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *snapshot) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_IsSnapshot,
-                               eventdescription, snapshot);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* snapshot
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_IsSnapshot, eventdescription, snapshot
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_IsOneshot(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *oneshot) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_IsOneshot,
-                               eventdescription, oneshot);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* oneshot
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_IsOneshot, eventdescription, oneshot
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_IsStream(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *isStream) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_IsStream,
-                               eventdescription, isStream);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* isStream
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_IsStream, eventdescription, isStream
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_Is3D(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *is3D) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_Is3D,
-                               eventdescription, is3D);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* is3D
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_Is3D, eventdescription, is3D
+    );
 }
 
 #if FMOD_VERSION >= 0x00020000
 FMOD_RESULT F_API FMOD_Studio_EventDescription_IsDopplerEnabled(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *doppler) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* doppler
+)
+{
     auto h = RequireHandle(eventdescription);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (doppler) *doppler = 0;
@@ -1484,70 +1708,96 @@ FMOD_RESULT F_API FMOD_Studio_EventDescription_IsDopplerEnabled(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_HasSustainPoint(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *sustainPoint) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_HasSustainPoint,
-                               eventdescription, sustainPoint);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* sustainPoint
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_HasSustainPoint, eventdescription, sustainPoint
+    );
 }
 #else
 FMOD_RESULT F_API FMOD_Studio_EventDescription_HasCue(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, FMOD_BOOL *cue) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_HasSustainPoint,
-                               eventdescription, cue);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_BOOL* cue
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_HasSustainPoint, eventdescription, cue
+    );
 }
 #endif
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_CreateInstance(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription,
-    FMOD_STUDIO_EVENTINSTANCE **instance) {
-    return StudioGetHandle(wire::Studio_EventDescription_CreateInstance,
-                           eventdescription, instance);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_STUDIO_EVENTINSTANCE** instance
+)
+{
+    return StudioGetHandle(
+        wire::Studio_EventDescription_CreateInstance, eventdescription, instance
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetInstanceCount(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int *count) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_GetInstanceCount,
-                               eventdescription, count);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int* count
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_GetInstanceCount, eventdescription, count
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetInstanceList(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription,
-    FMOD_STUDIO_EVENTINSTANCE **array, int capacity, int *count) {
-    return FetchHandleList(wire::Studio_EventDescription_GetInstanceList,
-                           eventdescription, array, capacity, count);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_STUDIO_EVENTINSTANCE** array,
+    int capacity, int* count
+)
+{
+    return FetchHandleList(
+        wire::Studio_EventDescription_GetInstanceList, eventdescription, array, capacity,
+        count
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_LoadSampleData(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription
+)
+{
     return StudioCall0(wire::Studio_EventDescription_LoadSampleData, eventdescription);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_UnloadSampleData(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription
+)
+{
     return StudioCall0(wire::Studio_EventDescription_UnloadSampleData, eventdescription);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetSampleLoadingState(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription,
-    FMOD_STUDIO_LOADING_STATE *state) {
-    return StudioGet1<int32_t>(wire::Studio_EventDescription_GetSampleLoadingState,
-                               eventdescription, state);
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, FMOD_STUDIO_LOADING_STATE* state
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventDescription_GetSampleLoadingState, eventdescription, state
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_ReleaseAllInstances(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription
+)
+{
     auto h = RequireHandle(eventdescription);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     /* Reclaim generation-counted Host userdata slots for all live instances */
     int count = 0;
-    if (FMOD_Studio_EventDescription_GetInstanceCount(eventdescription, &count) == FMOD_OK &&
+    if (FMOD_Studio_EventDescription_GetInstanceCount(eventdescription, &count) ==
+            FMOD_OK &&
         count > 0) {
-        auto **insts = static_cast<FMOD_STUDIO_EVENTINSTANCE **>(
-            malloc(static_cast<size_t>(count) * sizeof(void *)));
+        auto** insts = static_cast<FMOD_STUDIO_EVENTINSTANCE**>(
+            malloc(static_cast<size_t>(count) * sizeof(void*))
+        );
         if (insts) {
             int got = 0;
             if (FMOD_Studio_EventDescription_GetInstanceList(
-                    eventdescription, insts, count, &got) == FMOD_OK) {
+                    eventdescription, insts, count, &got
+                ) == FMOD_OK) {
                 int lim = std::min(got, count);
                 for (int i = 0; i < lim; i++) {
                     if (auto ih = RequireHandle(insts[i])) {
@@ -1565,65 +1815,89 @@ FMOD_RESULT F_API FMOD_Studio_EventDescription_ReleaseAllInstances(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_SetCallback(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription,
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription,
     FMOD_STUDIO_EVENT_CALLBACK callback,
-    FMOD_STUDIO_EVENT_CALLBACK_TYPE callbackmask) {
+    FMOD_STUDIO_EVENT_CALLBACK_TYPE callbackmask
+)
+{
     UNUSED(eventdescription, callback, callbackmask);
     return Reject("FMOD_Studio_EventDescription_SetCallback", "native callback");
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetUserData(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, void **userdata) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, void** userdata
+)
+{
     return StudioGetUserData(eventdescription, userdata);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_SetUserData(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, void *userdata) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, void* userdata
+)
+{
     return StudioSetUserData(eventdescription, userdata);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetUserPropertyCount(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int *count) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int* count
+)
+{
     UNUSED(eventdescription, count);
-    return Reject("FMOD_Studio_EventDescription_GetUserPropertyCount",
-                  "FMOD_STUDIO_USER_PROPERTY contains pointers");
+    return Reject(
+        "FMOD_Studio_EventDescription_GetUserPropertyCount",
+        "FMOD_STUDIO_USER_PROPERTY contains pointers"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetUserPropertyByIndex(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, int index,
-    FMOD_STUDIO_USER_PROPERTY *property) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, int index,
+    FMOD_STUDIO_USER_PROPERTY* property
+)
+{
     UNUSED(eventdescription, index, property);
-    return Reject("FMOD_Studio_EventDescription_GetUserPropertyByIndex",
-                  "FMOD_STUDIO_USER_PROPERTY contains pointers");
+    return Reject(
+        "FMOD_Studio_EventDescription_GetUserPropertyByIndex",
+        "FMOD_STUDIO_USER_PROPERTY contains pointers"
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventDescription_GetUserProperty(
-    FMOD_STUDIO_EVENTDESCRIPTION *eventdescription, const char *name,
-    FMOD_STUDIO_USER_PROPERTY *property) {
+    FMOD_STUDIO_EVENTDESCRIPTION* eventdescription, const char* name,
+    FMOD_STUDIO_USER_PROPERTY* property
+)
+{
     UNUSED(eventdescription, name, property);
-    return Reject("FMOD_Studio_EventDescription_GetUserProperty",
-                  "FMOD_STUDIO_USER_PROPERTY contains pointers");
+    return Reject(
+        "FMOD_Studio_EventDescription_GetUserProperty",
+        "FMOD_STUDIO_USER_PROPERTY contains pointers"
+    );
 }
 
 /* ------------------------------------------------------------------ */
 /* Studio EventInstance                                               */
 /* ------------------------------------------------------------------ */
 
-FMOD_BOOL F_API FMOD_Studio_EventInstance_IsValid(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance) {
+FMOD_BOOL F_API
+FMOD_Studio_EventInstance_IsValid(FMOD_STUDIO_EVENTINSTANCE* eventinstance)
+{
     return StudioIsValid(wire::Studio_EventInstance_IsValid, eventinstance);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetDescription(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance,
-    FMOD_STUDIO_EVENTDESCRIPTION **description) {
-    return StudioGetHandle(wire::Studio_EventInstance_GetDescription,
-                           eventinstance, description);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_EVENTDESCRIPTION** description
+)
+{
+    return StudioGetHandle(
+        wire::Studio_EventInstance_GetDescription, eventinstance, description
+    );
 }
 
 #if FMOD_VERSION >= 0x00020300
-FMOD_RESULT F_API FMOD_Studio_EventInstance_GetSystem(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_SYSTEM **system) {
+FMOD_RESULT
+F_API FMOD_Studio_EventInstance_GetSystem(
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_SYSTEM** system
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!system) return FMOD_ERR_INVALID_PARAM;
@@ -1632,33 +1906,42 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetSystem(
 }
 #endif
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_GetVolume(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, float *volume,
-    float *finalvolume) {
-    return StudioGet2<float>(wire::Studio_EventInstance_GetVolume,
-                             eventinstance, volume, finalvolume);
+FMOD_RESULT
+F_API FMOD_Studio_EventInstance_GetVolume(
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, float* volume, float* finalvolume
+)
+{
+    return StudioGet2<float>(
+        wire::Studio_EventInstance_GetVolume, eventinstance, volume, finalvolume
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetVolume(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, float volume) {
-    return StudioSet1<float>(wire::Studio_EventInstance_SetVolume,
-                             eventinstance, volume);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, float volume
+)
+{
+    return StudioSet1<float>(wire::Studio_EventInstance_SetVolume, eventinstance, volume);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetPitch(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, float *pitch, float *finalpitch) {
-    return StudioGet2<float>(wire::Studio_EventInstance_GetPitch,
-                             eventinstance, pitch, finalpitch);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, float* pitch, float* finalpitch
+)
+{
+    return StudioGet2<float>(
+        wire::Studio_EventInstance_GetPitch, eventinstance, pitch, finalpitch
+    );
 }
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_SetPitch(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, float pitch) {
-    return StudioSet1<float>(wire::Studio_EventInstance_SetPitch,
-                             eventinstance, pitch);
+FMOD_RESULT F_API
+FMOD_Studio_EventInstance_SetPitch(FMOD_STUDIO_EVENTINSTANCE* eventinstance, float pitch)
+{
+    return StudioSet1<float>(wire::Studio_EventInstance_SetPitch, eventinstance, pitch);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_Get3DAttributes(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_3D_ATTRIBUTES *attributes) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_3D_ATTRIBUTES* attributes
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!attributes) return FMOD_ERR_INVALID_PARAM;
@@ -1676,107 +1959,151 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_Get3DAttributes(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_Set3DAttributes(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_3D_ATTRIBUTES *attributes) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_3D_ATTRIBUTES* attributes
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!attributes) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
-    faux_wire_3d_attributes wa{};
+    faux_wire_3d_attributes wa {};
     memcpy(&wa, attributes, sizeof(wa));
     auto p_attr = scope.in_pod(wa);
     if (!p_attr) return FMOD_ERR_MEMORY;
-    return static_cast<FMOD_RESULT>(wire::Studio_EventInstance_Set3DAttributes(h, p_attr));
+    return static_cast<FMOD_RESULT>(
+        wire::Studio_EventInstance_Set3DAttributes(h, p_attr)
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetListenerMask(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, unsigned int *mask) {
-    return StudioGet1<uint32_t>(wire::Studio_EventInstance_GetListenerMask,
-                                eventinstance, mask);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, unsigned int* mask
+)
+{
+    return StudioGet1<uint32_t>(
+        wire::Studio_EventInstance_GetListenerMask, eventinstance, mask
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetListenerMask(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, unsigned int mask) {
-    return StudioSet1<uint32_t>(wire::Studio_EventInstance_SetListenerMask,
-                                eventinstance, mask);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, unsigned int mask
+)
+{
+    return StudioSet1<uint32_t>(
+        wire::Studio_EventInstance_SetListenerMask, eventinstance, mask
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetProperty(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_EVENT_PROPERTY index,
-    float *value) {
-    return StudioGetIndexed1<float>(wire::Studio_EventInstance_GetProperty,
-                                    eventinstance, index, value);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_EVENT_PROPERTY index,
+    float* value
+)
+{
+    return StudioGetIndexed1<float>(
+        wire::Studio_EventInstance_GetProperty, eventinstance, index, value
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetProperty(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_EVENT_PROPERTY index,
-    float value) {
-    return StudioSetIndexed1<float>(wire::Studio_EventInstance_SetProperty,
-                                    eventinstance, index, value);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_EVENT_PROPERTY index,
+    float value
+)
+{
+    return StudioSetIndexed1<float>(
+        wire::Studio_EventInstance_SetProperty, eventinstance, index, value
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetReverbLevel(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int index, float *level) {
-    return StudioGetIndexed1<float>(wire::Studio_EventInstance_GetReverbLevel,
-                                    eventinstance, index, level);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int index, float* level
+)
+{
+    return StudioGetIndexed1<float>(
+        wire::Studio_EventInstance_GetReverbLevel, eventinstance, index, level
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetReverbLevel(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int index, float level) {
-    return StudioSetIndexed1<float>(wire::Studio_EventInstance_SetReverbLevel,
-                                    eventinstance, index, level);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int index, float level
+)
+{
+    return StudioSetIndexed1<float>(
+        wire::Studio_EventInstance_SetReverbLevel, eventinstance, index, level
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetPaused(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_BOOL *paused) {
-    return StudioGet1<int32_t>(wire::Studio_EventInstance_GetPaused,
-                               eventinstance, paused);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_BOOL* paused
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventInstance_GetPaused, eventinstance, paused
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetPaused(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_BOOL paused) {
-    return StudioSet1<int32_t>(wire::Studio_EventInstance_SetPaused,
-                               eventinstance, paused);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_BOOL paused
+)
+{
+    return StudioSet1<int32_t>(
+        wire::Studio_EventInstance_SetPaused, eventinstance, paused
+    );
 }
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_Start(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance) {
+FMOD_RESULT F_API
+FMOD_Studio_EventInstance_Start(FMOD_STUDIO_EVENTINSTANCE* eventinstance)
+{
     return StudioCall0(wire::Studio_EventInstance_Start, eventinstance);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_Stop(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_STOP_MODE mode) {
-    return StudioSet1<int32_t>(wire::Studio_EventInstance_Stop,
-                               eventinstance, ToWireStopMode(mode));
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_STOP_MODE mode
+)
+{
+    return StudioSet1<int32_t>(
+        wire::Studio_EventInstance_Stop, eventinstance, ToWireStopMode(mode)
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetTimelinePosition(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int *position) {
-    return StudioGet1<int32_t>(wire::Studio_EventInstance_GetTimelinePosition,
-                               eventinstance, position);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int* position
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventInstance_GetTimelinePosition, eventinstance, position
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetTimelinePosition(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int position) {
-    return StudioSet1<int32_t>(wire::Studio_EventInstance_SetTimelinePosition,
-                               eventinstance, position);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int position
+)
+{
+    return StudioSet1<int32_t>(
+        wire::Studio_EventInstance_SetTimelinePosition, eventinstance, position
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetPlaybackState(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance,
-    FMOD_STUDIO_PLAYBACK_STATE *state) {
-    return StudioGet1<int32_t>(wire::Studio_EventInstance_GetPlaybackState,
-                               eventinstance, state);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_PLAYBACK_STATE* state
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventInstance_GetPlaybackState, eventinstance, state
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetChannelGroup(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_CHANNELGROUP **group) {
-    return StudioGetHandle(wire::Studio_EventInstance_GetChannelGroup,
-                           eventinstance, group);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_CHANNELGROUP** group
+)
+{
+    return StudioGetHandle(
+        wire::Studio_EventInstance_GetChannelGroup, eventinstance, group
+    );
 }
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_Release(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance) {
+FMOD_RESULT F_API
+FMOD_Studio_EventInstance_Release(FMOD_STUDIO_EVENTINSTANCE* eventinstance)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     ReclaimObjectUserData(h);
@@ -1787,14 +2114,19 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_Release(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_IsVirtual(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_BOOL *virtualstate) {
-    return StudioGet1<int32_t>(wire::Studio_EventInstance_IsVirtual,
-                               eventinstance, virtualstate);
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_BOOL* virtualstate
+)
+{
+    return StudioGet1<int32_t>(
+        wire::Studio_EventInstance_IsVirtual, eventinstance, virtualstate
+    );
 }
 
 static FMOD_RESULT EventInstGetParamByNameInternal(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name, float *value,
-    float *finalvalue) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, float* value,
+    float* finalvalue
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name) return FMOD_ERR_INVALID_PARAM;
@@ -1814,8 +2146,10 @@ static FMOD_RESULT EventInstGetParamByNameInternal(
 }
 
 static FMOD_RESULT EventInstSetParamByNameInternal(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name, float value,
-    int32_t ignoreseek) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, float value,
+    int32_t ignoreseek
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name) return FMOD_ERR_INVALID_PARAM;
@@ -1824,34 +2158,44 @@ static FMOD_RESULT EventInstSetParamByNameInternal(
     auto g_name = scope.dup_str(name);
     if (!g_name) return FMOD_ERR_MEMORY;
     return static_cast<FMOD_RESULT>(
-        wire::Studio_EventInstance_SetParameterByName(h, g_name, value, ignoreseek));
+        wire::Studio_EventInstance_SetParameterByName(h, g_name, value, ignoreseek)
+    );
 }
 
 #if FMOD_VERSION >= 0x00020000
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetMinMaxDistance(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, float *min, float *max) {
-    FMOD_STUDIO_EVENTDESCRIPTION *desc = nullptr;
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, float* min, float* max
+)
+{
+    FMOD_STUDIO_EVENTDESCRIPTION* desc = nullptr;
     FMOD_RESULT r = FMOD_Studio_EventInstance_GetDescription(eventinstance, &desc);
     if (r != FMOD_OK || !desc) return r;
     return EventDescMinMaxInternal(desc, min, max);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterByName(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name, float *value,
-    float *finalvalue) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, float* value,
+    float* finalvalue
+)
+{
     return EventInstGetParamByNameInternal(eventinstance, name, value, finalvalue);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterByName(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name, float value,
-    FMOD_BOOL ignoreseekspeed) {
-    return EventInstSetParamByNameInternal(eventinstance, name, value,
-                                           static_cast<int32_t>(ignoreseekspeed));
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, float value,
+    FMOD_BOOL ignoreseekspeed
+)
+{
+    return EventInstSetParamByNameInternal(
+        eventinstance, name, value, static_cast<int32_t>(ignoreseekspeed)
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterByNameWithLabel(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name,
-    const char *label, FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, const char* label,
+    FMOD_BOOL ignoreseekspeed
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name || !label) return FMOD_ERR_INVALID_PARAM;
@@ -1862,12 +2206,16 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterByNameWithLabel(
     if (!g_name || !g_label) return FMOD_ERR_MEMORY;
     return static_cast<FMOD_RESULT>(
         wire::Studio_EventInstance_SetParameterByNameWithLabel(
-            h, g_name, g_label, static_cast<int32_t>(ignoreseekspeed)));
+            h, g_name, g_label, static_cast<int32_t>(ignoreseekspeed)
+        )
+    );
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterByID(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_PARAMETER_ID id,
-    float *value, float *finalvalue) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_PARAMETER_ID id, float* value,
+    float* finalvalue
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -1876,7 +2224,8 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterByID(
     auto p_fv = scope.alloc<float>();
     if (!p_v || !p_fv) return FMOD_ERR_MEMORY;
 
-    int32_t r = wire::Studio_EventInstance_GetParameterByID(h, id.data1, id.data2, p_v, p_fv);
+    int32_t r =
+        wire::Studio_EventInstance_GetParameterByID(h, id.data1, id.data2, p_v, p_fv);
     if (r == FMOD_OK) {
         if (value) *value = ReadVal(p_v);
         if (finalvalue) *finalvalue = ReadVal(p_fv);
@@ -1885,20 +2234,24 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterByID(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterByID(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_PARAMETER_ID id,
-    float value, FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_PARAMETER_ID id, float value,
+    FMOD_BOOL ignoreseekspeed
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_EventInstance_SetParameterByID(h, id.data1, id.data2, value,
-                                         static_cast<int32_t>(ignoreseekspeed)));
+    return static_cast<FMOD_RESULT>(wire::Studio_EventInstance_SetParameterByID(
+        h, id.data1, id.data2, value, static_cast<int32_t>(ignoreseekspeed)
+    ));
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterByIDWithLabel(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, FMOD_STUDIO_PARAMETER_ID id,
-    const char *label, FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_PARAMETER_ID id,
+    const char* label, FMOD_BOOL ignoreseekspeed
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!label) return FMOD_ERR_INVALID_PARAM;
@@ -1906,47 +2259,56 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterByIDWithLabel(
     ApiScope scope;
     auto g_label = scope.dup_str(label);
     if (!g_label) return FMOD_ERR_MEMORY;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_EventInstance_SetParameterByIDWithLabel(
-            h, id.data1, id.data2, g_label,
-            static_cast<int32_t>(ignoreseekspeed)));
+    return static_cast<FMOD_RESULT>(wire::Studio_EventInstance_SetParameterByIDWithLabel(
+        h, id.data1, id.data2, g_label, static_cast<int32_t>(ignoreseekspeed)
+    ));
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParametersByIDs(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance,
-    const FMOD_STUDIO_PARAMETER_ID *ids, float *values, int count,
-    FMOD_BOOL ignoreseekspeed) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const FMOD_STUDIO_PARAMETER_ID* ids,
+    float* values, int count, FMOD_BOOL ignoreseekspeed
+)
+{
     if (!ids || !values || count <= 0) return FMOD_ERR_INVALID_PARAM;
     for (int i = 0; i < count; i++) {
         FMOD_RESULT r = FMOD_Studio_EventInstance_SetParameterByID(
-            eventinstance, ids[i], values[i], ignoreseekspeed);
+            eventinstance, ids[i], values[i], ignoreseekspeed
+        );
         if (r != FMOD_OK) return r;
     }
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_KeyOff(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance) {
+FMOD_RESULT F_API
+FMOD_Studio_EventInstance_KeyOff(FMOD_STUDIO_EVENTINSTANCE* eventinstance)
+{
     return StudioCall0(wire::Studio_EventInstance_KeyOff, eventinstance);
 }
 
 #if FMOD_VERSION >= 0x00020400
 FMOD_RESULT F_API FMOD_Studio_EventInstance_AddAudioTableKey(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *key) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* key
+)
+{
     UNUSED(eventinstance, key);
     return Reject("FMOD_Studio_EventInstance_AddAudioTableKey", "audio table");
 }
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_ClearAudioTableKeys(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance) {
+FMOD_RESULT F_API
+FMOD_Studio_EventInstance_ClearAudioTableKeys(FMOD_STUDIO_EVENTINSTANCE* eventinstance)
+{
     UNUSED(eventinstance);
     return Reject("FMOD_Studio_EventInstance_ClearAudioTableKeys", "audio table");
 }
 #endif
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_GetCPUUsage(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, unsigned int *exclusive,
-    unsigned int *inclusive) {
+FMOD_RESULT
+F_API FMOD_Studio_EventInstance_GetCPUUsage(
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance,
+    unsigned int* exclusive,
+    unsigned int* inclusive
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (exclusive) *exclusive = 0;
@@ -1955,16 +2317,20 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetCPUUsage(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetMemoryUsage(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance,
-    FMOD_STUDIO_MEMORY_USAGE *memoryusage) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, FMOD_STUDIO_MEMORY_USAGE* memoryusage
+)
+{
     UNUSED(eventinstance, memoryusage);
     return Reject("FMOD_Studio_EventInstance_GetMemoryUsage", "memory usage");
 }
 #else
 /* FMOD 1.10 EventInstance parameter and cue entry points */
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameter(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name,
-    FMOD_STUDIO_PARAMETERINSTANCE **parameter) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance,
+    const char* name,
+    FMOD_STUDIO_PARAMETERINSTANCE** parameter
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!name || !parameter) return FMOD_ERR_INVALID_PARAM;
@@ -1978,16 +2344,21 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameter(
 
     int32_t r = wire::Studio_EventInstance_GetDescription(h, p_desc);
     if (r != FMOD_OK) return static_cast<FMOD_RESULT>(r);
-    r = wire::Studio_EventDescription_GetParameterDescriptionByName(ReadVal(p_desc), g_name, p_pd);
+    r = wire::Studio_EventDescription_GetParameterDescriptionByName(
+        ReadVal(p_desc), g_name, p_pd
+    );
     if (r != FMOD_OK) return static_cast<FMOD_RESULT>(r);
     faux_wire_param_desc pd = ReadVal(p_pd);
-    *parameter = AllocSynthParam(h, pd);
+    *parameter              = AllocSynthParam(h, pd);
     return FMOD_OK;
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterByIndex(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int index,
-    FMOD_STUDIO_PARAMETERINSTANCE **parameter) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance,
+    int index,
+    FMOD_STUDIO_PARAMETERINSTANCE** parameter
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!parameter) return FMOD_ERR_INVALID_PARAM;
@@ -2000,36 +2371,44 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterByIndex(
 
     int32_t r = wire::Studio_EventInstance_GetDescription(h, p_desc);
     if (r != FMOD_OK) return static_cast<FMOD_RESULT>(r);
-    r = wire::Studio_EventDescription_GetParameterDescriptionByIndex(ReadVal(p_desc),
-                                            static_cast<int32_t>(index), p_pd);
+    r = wire::Studio_EventDescription_GetParameterDescriptionByIndex(
+        ReadVal(p_desc), static_cast<int32_t>(index), p_pd
+    );
     if (r != FMOD_OK) return static_cast<FMOD_RESULT>(r);
     faux_wire_param_desc pd = ReadVal(p_pd);
-    *parameter = AllocSynthParam(h, pd);
+    *parameter              = AllocSynthParam(h, pd);
     return FMOD_OK;
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterCount(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int *count) {
-    FMOD_STUDIO_EVENTDESCRIPTION *desc = nullptr;
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int* count
+)
+{
+    FMOD_STUDIO_EVENTDESCRIPTION* desc = nullptr;
     FMOD_RESULT r = FMOD_Studio_EventInstance_GetDescription(eventinstance, &desc);
     if (r != FMOD_OK || !desc) return r;
     return EventDescGetParamCountInternal(desc, count);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterValue(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name, float *value,
-    float *finalvalue) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, float* value,
+    float* finalvalue
+)
+{
     return EventInstGetParamByNameInternal(eventinstance, name, value, finalvalue);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterValue(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, const char *name, float value) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, const char* name, float value
+)
+{
     return EventInstSetParamByNameInternal(eventinstance, name, value, 0);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterValueByIndex(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int index, float *value,
-    float *finalvalue) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int index, float* value, float* finalvalue
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -2039,7 +2418,8 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterValueByIndex(
     if (!p_v || !p_fv) return FMOD_ERR_MEMORY;
 
     int32_t r = wire::Studio_EventInstance_GetParameterValueByIndex(
-        h, static_cast<int32_t>(index), p_v, p_fv);
+        h, static_cast<int32_t>(index), p_v, p_fv
+    );
     if (r == FMOD_OK) {
         if (value) *value = ReadVal(p_v);
         if (finalvalue) *finalvalue = ReadVal(p_fv);
@@ -2048,47 +2428,56 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_GetParameterValueByIndex(
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterValueByIndex(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int index, float value) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int index, float value
+)
+{
     auto h = RequireHandle(eventinstance);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_EventInstance_SetParameterValueByIndex(h, static_cast<int32_t>(index), value));
+    return static_cast<FMOD_RESULT>(wire::Studio_EventInstance_SetParameterValueByIndex(
+        h, static_cast<int32_t>(index), value
+    ));
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetParameterValuesByIndices(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, int *indices, float *values,
-    int count) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, int* indices, float* values, int count
+)
+{
     if (!indices || !values || count <= 0) return FMOD_ERR_INVALID_PARAM;
     for (int i = 0; i < count; i++) {
         FMOD_RESULT r = FMOD_Studio_EventInstance_SetParameterValueByIndex(
-            eventinstance, indices[i], values[i]);
+            eventinstance, indices[i], values[i]
+        );
         if (r != FMOD_OK) return r;
     }
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_Studio_EventInstance_TriggerCue(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance) {
+FMOD_RESULT F_API
+FMOD_Studio_EventInstance_TriggerCue(FMOD_STUDIO_EVENTINSTANCE* eventinstance)
+{
     return StudioCall0(wire::Studio_EventInstance_KeyOff, eventinstance);
 }
 
-FMOD_BOOL F_API FMOD_Studio_ParameterInstance_IsValid(
-    FMOD_STUDIO_PARAMETERINSTANCE *parameterinstance) {
+FMOD_BOOL F_API
+FMOD_Studio_ParameterInstance_IsValid(FMOD_STUDIO_PARAMETERINSTANCE* parameterinstance)
+{
     ApiScope scope;
-    const SynthParamEntry *e = LookupSynthParam(parameterinstance);
+    const SynthParamEntry* e = LookupSynthParam(parameterinstance);
     if (!e) return 0;
     return wire::Studio_EventInstance_IsValid(e->event_inst);
 }
 
 FMOD_RESULT F_API FMOD_Studio_ParameterInstance_GetDescription(
-    FMOD_STUDIO_PARAMETERINSTANCE *parameterinstance,
-    FMOD_STUDIO_PARAMETER_DESCRIPTION *description) {
+    FMOD_STUDIO_PARAMETERINSTANCE* parameterinstance,
+    FMOD_STUDIO_PARAMETER_DESCRIPTION* description
+)
+{
     if (!description) return FMOD_ERR_INVALID_PARAM;
 
     ApiScope scope;
-    const SynthParamEntry *e = LookupSynthParam(parameterinstance);
+    const SynthParamEntry* e = LookupSynthParam(parameterinstance);
     if (!e) return FMOD_ERR_INVALID_HANDLE;
     auto p_desc = scope.alloc<GuestHandle<FMOD_STUDIO_EVENTDESCRIPTION>>();
     auto p_pd   = scope.alloc<faux_wire_param_desc>();
@@ -2096,57 +2485,69 @@ FMOD_RESULT F_API FMOD_Studio_ParameterInstance_GetDescription(
 
     int32_t r = wire::Studio_EventInstance_GetDescription(e->event_inst, p_desc);
     if (r != FMOD_OK) return static_cast<FMOD_RESULT>(r);
-    r = wire::Studio_EventDescription_GetParameterDescriptionByID(ReadVal(p_desc), e->id.data1,
-                                         e->id.data2, p_pd);
+    r = wire::Studio_EventDescription_GetParameterDescriptionByID(
+        ReadVal(p_desc), e->id.data1, e->id.data2, p_pd
+    );
     if (r == FMOD_OK) {
         faux_wire_param_desc pd = ReadVal(p_pd);
-        pd.index = e->index;
+        pd.index                = e->index;
         FillHostParamDesc(pd, description);
     }
     return static_cast<FMOD_RESULT>(r);
 }
 
 FMOD_RESULT F_API FMOD_Studio_ParameterInstance_GetValue(
-    FMOD_STUDIO_PARAMETERINSTANCE *parameterinstance, float *value) {
+    FMOD_STUDIO_PARAMETERINSTANCE* parameterinstance, float* value
+)
+{
     ApiScope scope;
-    const SynthParamEntry *e = LookupSynthParam(parameterinstance);
+    const SynthParamEntry* e = LookupSynthParam(parameterinstance);
     if (!e) return FMOD_ERR_INVALID_HANDLE;
     auto p_v  = scope.alloc<float>();
     auto p_fv = scope.alloc<float>();
     if (!p_v || !p_fv) return FMOD_ERR_MEMORY;
 
     int32_t r = wire::Studio_EventInstance_GetParameterByID(
-        e->event_inst, e->id.data1, e->id.data2, p_v, p_fv);
+        e->event_inst, e->id.data1, e->id.data2, p_v, p_fv
+    );
     if (r == FMOD_OK && value) *value = ReadVal(p_v);
     return static_cast<FMOD_RESULT>(r);
 }
 
 FMOD_RESULT F_API FMOD_Studio_ParameterInstance_SetValue(
-    FMOD_STUDIO_PARAMETERINSTANCE *parameterinstance, float value) {
+    FMOD_STUDIO_PARAMETERINSTANCE* parameterinstance, float value
+)
+{
     ApiScope scope;
-    const SynthParamEntry *e = LookupSynthParam(parameterinstance);
+    const SynthParamEntry* e = LookupSynthParam(parameterinstance);
     if (!e) return FMOD_ERR_INVALID_HANDLE;
-    return static_cast<FMOD_RESULT>(
-        wire::Studio_EventInstance_SetParameterByID(
-            e->event_inst, e->id.data1, e->id.data2, value, 0));
+    return static_cast<FMOD_RESULT>(wire::Studio_EventInstance_SetParameterByID(
+        e->event_inst, e->id.data1, e->id.data2, value, 0
+    ));
 }
 #endif
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetCallback(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance,
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance,
     FMOD_STUDIO_EVENT_CALLBACK callback,
-    FMOD_STUDIO_EVENT_CALLBACK_TYPE callbackmask) {
+    FMOD_STUDIO_EVENT_CALLBACK_TYPE callbackmask
+)
+{
     UNUSED(eventinstance, callback, callbackmask);
     return Reject("FMOD_Studio_EventInstance_SetCallback", "native callback");
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_GetUserData(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, void **userdata) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, void** userdata
+)
+{
     return StudioGetUserData(eventinstance, userdata);
 }
 
 FMOD_RESULT F_API FMOD_Studio_EventInstance_SetUserData(
-    FMOD_STUDIO_EVENTINSTANCE *eventinstance, void *userdata) {
+    FMOD_STUDIO_EVENTINSTANCE* eventinstance, void* userdata
+)
+{
     return StudioSetUserData(eventinstance, userdata);
 }
 
@@ -2154,73 +2555,82 @@ FMOD_RESULT F_API FMOD_Studio_EventInstance_SetUserData(
 /* Studio Bus & VCA                                                   */
 /* ------------------------------------------------------------------ */
 
-FMOD_BOOL F_API FMOD_Studio_Bus_IsValid(FMOD_STUDIO_BUS *bus) {
+FMOD_BOOL F_API FMOD_Studio_Bus_IsValid(FMOD_STUDIO_BUS* bus)
+{
     return StudioIsValid(wire::Studio_Bus_IsValid, bus);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetID(FMOD_STUDIO_BUS *bus, FMOD_GUID *id) {
+FMOD_RESULT F_API FMOD_Studio_Bus_GetID(FMOD_STUDIO_BUS* bus, FMOD_GUID* id)
+{
     return StudioGetID(wire::Studio_Bus_GetID, bus, id);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetPath(FMOD_STUDIO_BUS *bus, char *path,
-                                          int size, int *retrieved) {
+FMOD_RESULT F_API
+FMOD_Studio_Bus_GetPath(FMOD_STUDIO_BUS* bus, char* path, int size, int* retrieved)
+{
     return StudioGetPath(wire::Studio_Bus_GetPath, bus, path, size, retrieved);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetVolume(FMOD_STUDIO_BUS *bus, float *volume,
-                                            float *finalvolume) {
+FMOD_RESULT F_API
+FMOD_Studio_Bus_GetVolume(FMOD_STUDIO_BUS* bus, float* volume, float* finalvolume)
+{
     return StudioGet2<float>(wire::Studio_Bus_GetVolume, bus, volume, finalvolume);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_SetVolume(FMOD_STUDIO_BUS *bus, float volume) {
+FMOD_RESULT F_API FMOD_Studio_Bus_SetVolume(FMOD_STUDIO_BUS* bus, float volume)
+{
     return StudioSet1<float>(wire::Studio_Bus_SetVolume, bus, volume);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetPaused(FMOD_STUDIO_BUS *bus,
-                                            FMOD_BOOL *paused) {
+FMOD_RESULT F_API FMOD_Studio_Bus_GetPaused(FMOD_STUDIO_BUS* bus, FMOD_BOOL* paused)
+{
     return StudioGet1<int32_t>(wire::Studio_Bus_GetPaused, bus, paused);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_SetPaused(FMOD_STUDIO_BUS *bus,
-                                            FMOD_BOOL paused) {
+FMOD_RESULT F_API FMOD_Studio_Bus_SetPaused(FMOD_STUDIO_BUS* bus, FMOD_BOOL paused)
+{
     return StudioSet1<int32_t>(wire::Studio_Bus_SetPaused, bus, paused);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetMute(FMOD_STUDIO_BUS *bus,
-                                          FMOD_BOOL *mute) {
+FMOD_RESULT F_API FMOD_Studio_Bus_GetMute(FMOD_STUDIO_BUS* bus, FMOD_BOOL* mute)
+{
     return StudioGet1<int32_t>(wire::Studio_Bus_GetMute, bus, mute);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_SetMute(FMOD_STUDIO_BUS *bus, FMOD_BOOL mute) {
+FMOD_RESULT F_API FMOD_Studio_Bus_SetMute(FMOD_STUDIO_BUS* bus, FMOD_BOOL mute)
+{
     return StudioSet1<int32_t>(wire::Studio_Bus_SetMute, bus, mute);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_StopAllEvents(FMOD_STUDIO_BUS *bus,
-                                                FMOD_STUDIO_STOP_MODE mode) {
-    return StudioSet1<int32_t>(wire::Studio_Bus_StopAllEvents,
-                               bus, ToWireStopMode(mode));
+FMOD_RESULT F_API
+FMOD_Studio_Bus_StopAllEvents(FMOD_STUDIO_BUS* bus, FMOD_STUDIO_STOP_MODE mode)
+{
+    return StudioSet1<int32_t>(wire::Studio_Bus_StopAllEvents, bus, ToWireStopMode(mode));
 }
 
 #if FMOD_VERSION >= 0x00020000
-FMOD_RESULT F_API FMOD_Studio_Bus_GetPortIndex(FMOD_STUDIO_BUS *bus,
-                                               FMOD_PORT_INDEX *index) {
+FMOD_RESULT
+F_API FMOD_Studio_Bus_GetPortIndex(FMOD_STUDIO_BUS* bus, FMOD_PORT_INDEX* index)
+{
     auto h = RequireHandle(bus);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (index) *index = 0;
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_SetPortIndex(FMOD_STUDIO_BUS *bus,
-                                               FMOD_PORT_INDEX index) {
+FMOD_RESULT F_API
+FMOD_Studio_Bus_SetPortIndex(FMOD_STUDIO_BUS* bus, FMOD_PORT_INDEX index)
+{
     auto h = RequireHandle(bus);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     UNUSED(index);
     return Reject("FMOD_Studio_Bus_SetPortIndex", "output ports");
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetCPUUsage(FMOD_STUDIO_BUS *bus,
-                                              unsigned int *exclusive,
-                                              unsigned int *inclusive) {
+FMOD_RESULT F_API FMOD_Studio_Bus_GetCPUUsage(
+    FMOD_STUDIO_BUS* bus, unsigned int* exclusive, unsigned int* inclusive
+)
+{
     auto h = RequireHandle(bus);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (exclusive) *exclusive = 0;
@@ -2229,61 +2639,71 @@ FMOD_RESULT F_API FMOD_Studio_Bus_GetCPUUsage(FMOD_STUDIO_BUS *bus,
 }
 
 FMOD_RESULT F_API FMOD_Studio_Bus_GetMemoryUsage(
-    FMOD_STUDIO_BUS *bus, FMOD_STUDIO_MEMORY_USAGE *memoryusage) {
+    FMOD_STUDIO_BUS* bus, FMOD_STUDIO_MEMORY_USAGE* memoryusage
+)
+{
     UNUSED(bus, memoryusage);
     return Reject("FMOD_Studio_Bus_GetMemoryUsage", "memory usage");
 }
 #endif
 
-FMOD_RESULT F_API FMOD_Studio_Bus_LockChannelGroup(FMOD_STUDIO_BUS *bus) {
+FMOD_RESULT F_API FMOD_Studio_Bus_LockChannelGroup(FMOD_STUDIO_BUS* bus)
+{
     return StudioCall0(wire::Studio_Bus_LockChannelGroup, bus);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_UnlockChannelGroup(FMOD_STUDIO_BUS *bus) {
+FMOD_RESULT F_API FMOD_Studio_Bus_UnlockChannelGroup(FMOD_STUDIO_BUS* bus)
+{
     return StudioCall0(wire::Studio_Bus_UnlockChannelGroup, bus);
 }
 
-FMOD_RESULT F_API FMOD_Studio_Bus_GetChannelGroup(FMOD_STUDIO_BUS *bus,
-                                                  FMOD_CHANNELGROUP **group) {
+FMOD_RESULT F_API
+FMOD_Studio_Bus_GetChannelGroup(FMOD_STUDIO_BUS* bus, FMOD_CHANNELGROUP** group)
+{
     return StudioGetHandle(wire::Studio_Bus_GetChannelGroup, bus, group);
 }
 
 /* Bus userdata entry points for FMOD 1.10 managed bindings */
-FAUX_PUBLIC FMOD_RESULT FMOD_Studio_Bus_GetUserData(FMOD_STUDIO_BUS *bus,
-                                                    void **userdata) {
+FAUX_PUBLIC FMOD_RESULT FMOD_Studio_Bus_GetUserData(FMOD_STUDIO_BUS* bus, void** userdata)
+{
     auto h = RequireHandle(bus);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (userdata) *userdata = AuxUserDataGet(h);
     return FMOD_OK;
 }
 
-FAUX_PUBLIC FMOD_RESULT FMOD_Studio_Bus_SetUserData(FMOD_STUDIO_BUS *bus,
-                                                    void *userdata) {
+FAUX_PUBLIC FMOD_RESULT FMOD_Studio_Bus_SetUserData(FMOD_STUDIO_BUS* bus, void* userdata)
+{
     auto h = RequireHandle(bus);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     AuxUserDataSet(h, userdata);
     return FMOD_OK;
 }
 
-FMOD_BOOL F_API FMOD_Studio_VCA_IsValid(FMOD_STUDIO_VCA *vca) {
+FMOD_BOOL F_API FMOD_Studio_VCA_IsValid(FMOD_STUDIO_VCA* vca)
+{
     return StudioIsValid(wire::Studio_VCA_IsValid, vca);
 }
 
-FMOD_RESULT F_API FMOD_Studio_VCA_GetID(FMOD_STUDIO_VCA *vca, FMOD_GUID *id) {
+FMOD_RESULT F_API FMOD_Studio_VCA_GetID(FMOD_STUDIO_VCA* vca, FMOD_GUID* id)
+{
     return StudioGetID(wire::Studio_VCA_GetID, vca, id);
 }
 
-FMOD_RESULT F_API FMOD_Studio_VCA_GetPath(FMOD_STUDIO_VCA *vca, char *path,
-                                          int size, int *retrieved) {
+FMOD_RESULT F_API
+FMOD_Studio_VCA_GetPath(FMOD_STUDIO_VCA* vca, char* path, int size, int* retrieved)
+{
     return StudioGetPath(wire::Studio_VCA_GetPath, vca, path, size, retrieved);
 }
 
-FMOD_RESULT F_API FMOD_Studio_VCA_GetVolume(FMOD_STUDIO_VCA *vca, float *volume,
-                                            float *finalvolume) {
+FMOD_RESULT F_API
+FMOD_Studio_VCA_GetVolume(FMOD_STUDIO_VCA* vca, float* volume, float* finalvolume)
+{
     return StudioGet2<float>(wire::Studio_VCA_GetVolume, vca, volume, finalvolume);
 }
 
-FMOD_RESULT F_API FMOD_Studio_VCA_SetVolume(FMOD_STUDIO_VCA *vca, float volume) {
+FMOD_RESULT F_API FMOD_Studio_VCA_SetVolume(FMOD_STUDIO_VCA* vca, float volume)
+{
     return StudioSet1<float>(wire::Studio_VCA_SetVolume, vca, volume);
 }
 
@@ -2291,38 +2711,51 @@ FMOD_RESULT F_API FMOD_Studio_VCA_SetVolume(FMOD_STUDIO_VCA *vca, float volume) 
 /* Studio CommandReplay (unsupported)                                 */
 /* ------------------------------------------------------------------ */
 
-FMOD_BOOL F_API FMOD_Studio_CommandReplay_IsValid(
-    FMOD_STUDIO_COMMANDREPLAY *replay) {
+FMOD_BOOL F_API FMOD_Studio_CommandReplay_IsValid(FMOD_STUDIO_COMMANDREPLAY* replay)
+{
     UNUSED(replay);
     return 0;
 }
 
-#define FAUX_REPLAY_REJECT(name, ...) \
-    FMOD_RESULT F_API name(FMOD_STUDIO_COMMANDREPLAY *__VA_OPT__(,) __VA_ARGS__) { \
-        return Reject(#name, "command replay is diagnostic only"); \
+#define FAUX_REPLAY_REJECT(name, ...)                                             \
+    FMOD_RESULT F_API name(FMOD_STUDIO_COMMANDREPLAY* __VA_OPT__(, ) __VA_ARGS__) \
+    {                                                                             \
+        return Reject(#name, "command replay is diagnostic only");                \
     }
 
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetSystem, FMOD_STUDIO_SYSTEM **)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetLength, float *)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandCount, int *)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandInfo, int, FMOD_STUDIO_COMMAND_INFO *)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandString, int, char *, int)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandAtTime, float, int *)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetBankPath, const char *)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetSystem, FMOD_STUDIO_SYSTEM**)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetLength, float*)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandCount, int*)
+FAUX_REPLAY_REJECT(
+    FMOD_Studio_CommandReplay_GetCommandInfo, int, FMOD_STUDIO_COMMAND_INFO*
+)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandString, int, char*, int)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCommandAtTime, float, int*)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetBankPath, const char*)
 FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_Start)
 FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_Stop)
 FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SeekToTime, float)
 FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SeekToCommand, int)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetPaused, FMOD_BOOL *)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetPaused, FMOD_BOOL*)
 FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetPaused, FMOD_BOOL)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetPlaybackState, FMOD_STUDIO_PLAYBACK_STATE *)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCurrentCommand, int *, float *)
+FAUX_REPLAY_REJECT(
+    FMOD_Studio_CommandReplay_GetPlaybackState, FMOD_STUDIO_PLAYBACK_STATE*
+)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetCurrentCommand, int*, float*)
 FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_Release)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetFrameCallback, FMOD_STUDIO_COMMANDREPLAY_FRAME_CALLBACK)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetLoadBankCallback, FMOD_STUDIO_COMMANDREPLAY_LOAD_BANK_CALLBACK)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetCreateInstanceCallback, FMOD_STUDIO_COMMANDREPLAY_CREATE_INSTANCE_CALLBACK)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetUserData, void **)
-FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetUserData, void *)
+FAUX_REPLAY_REJECT(
+    FMOD_Studio_CommandReplay_SetFrameCallback, FMOD_STUDIO_COMMANDREPLAY_FRAME_CALLBACK
+)
+FAUX_REPLAY_REJECT(
+    FMOD_Studio_CommandReplay_SetLoadBankCallback,
+    FMOD_STUDIO_COMMANDREPLAY_LOAD_BANK_CALLBACK
+)
+FAUX_REPLAY_REJECT(
+    FMOD_Studio_CommandReplay_SetCreateInstanceCallback,
+    FMOD_STUDIO_COMMANDREPLAY_CREATE_INSTANCE_CALLBACK
+)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_GetUserData, void**)
+FAUX_REPLAY_REJECT(FMOD_Studio_CommandReplay_SetUserData, void*)
 
 #undef FAUX_REPLAY_REJECT
 
@@ -2342,6 +2775,7 @@ namespace Studio {
 #define STUDIO_FWD_S(Cls, meth, CMethod, arity) \
     FAUX_CPP_FWD_S(Cls, meth, FMOD_Studio_##Cls##_##CMethod, arity)
 
+// clang-format off
 /* System */
 STUDIO_FWD_S(System, create,                        Create,                        2)
 STUDIO_FWD_M(System, setAdvancedSettings,           SetAdvancedSettings,           1)
@@ -2599,6 +3033,7 @@ STUDIO_FWD_M(CommandReplay, setUserData,               SetUserData,             
 #undef STUDIO_FWD_M
 #undef STUDIO_FWD_C
 #undef STUDIO_FWD_S
+// clang-format on
 
 } // namespace Studio
 } // namespace FMOD
@@ -2607,6 +3042,7 @@ STUDIO_FWD_M(CommandReplay, setUserData,               SetUserData,             
 /* Studio Symbol Lookup Table                                         */
 /* ------------------------------------------------------------------ */
 
+// clang-format off
 #define FAUX_STUDIO_COMMON_EXPORTS(X)                                           \
     X(FMOD_Studio_ParseID)                                                      \
     X(FMOD_Studio_System_Create) X(FMOD_Studio_System_Release)                  \
@@ -2794,7 +3230,7 @@ STUDIO_FWD_M(CommandReplay, setUserData,               SetUserData,             
 namespace faux {
 
 static const SymEntry g_studio_syms[] = {
-#define FAUX_SYM_ENTRY(n) { #n, reinterpret_cast<void *>(n) },
+#define FAUX_SYM_ENTRY(n) { #n, reinterpret_cast<void*>(n) },
     FAUX_STUDIO_COMMON_EXPORTS(FAUX_SYM_ENTRY)
     FAUX_STUDIO_VER_EXPORTS(FAUX_SYM_ENTRY)
 #if FMOD_VERSION >= 0x00020300
@@ -2807,6 +3243,7 @@ static const SymEntry g_studio_syms[] = {
 #endif
 #undef FAUX_SYM_ENTRY
 };
+// clang-format on
 
 std::span<const SymEntry> TableStudio() { return g_studio_syms; }
 

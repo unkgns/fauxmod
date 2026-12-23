@@ -1,0 +1,2 @@
+guest/override/vorbis_mdct.c
+src/core/fauxmod_SDL.c

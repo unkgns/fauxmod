@@ -67,7 +67,7 @@ typedef struct faux_wire_guid {
     uint32_t data1;
     uint16_t data2;
     uint16_t data3;
-    uint8_t  data4[8];
+    uint8_t data4[8];
 } faux_wire_guid;
 FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_guid) == 16, "faux_wire_guid size");
 
@@ -84,7 +84,9 @@ typedef struct faux_wire_3d_attributes {
     faux_wire_vec3 forward;
     faux_wire_vec3 up;
 } faux_wire_3d_attributes;
-FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_3d_attributes) == 48, "faux_wire_3d_attributes size");
+FAUX_WIRE_STATIC_ASSERT(
+    sizeof(faux_wire_3d_attributes) == 48, "faux_wire_3d_attributes size"
+);
 
 typedef struct faux_wire_param_id {
     uint32_t data1;
@@ -93,16 +95,16 @@ typedef struct faux_wire_param_id {
 FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_param_id) == 8, "faux_wire_param_id size");
 
 typedef struct faux_wire_param_desc {
-    uint32_t           name_gptr; /* Guest linear-memory offset of const char* */
-    int32_t            index;     /* 0-based parameter index */
-    faux_wire_param_id id;        /* 2.x parameter ID ({index, 0} on 1.10) */
-    float              minimum;
-    float              maximum;
-    float              defaultvalue;
-    int32_t            type;      /* FMOD_STUDIO_PARAMETER_TYPE (0..9) */
-    uint32_t           flags;     /* FAUX_WIRE_PARAM_* bitmask */
-    uint32_t           reserved;
-    faux_wire_guid     guid;
+    uint32_t name_gptr;    /* Guest linear-memory offset of const char* */
+    int32_t index;         /* 0-based parameter index */
+    faux_wire_param_id id; /* 2.x parameter ID ({index, 0} on 1.10) */
+    float minimum;
+    float maximum;
+    float defaultvalue;
+    int32_t type;   /* FMOD_STUDIO_PARAMETER_TYPE (0..9) */
+    uint32_t flags; /* FAUX_WIRE_PARAM_* bitmask */
+    uint32_t reserved;
+    faux_wire_guid guid;
 } faux_wire_param_desc;
 FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_param_desc) == 56, "faux_wire_param_desc size");
 
@@ -123,24 +125,30 @@ typedef struct faux_wire_buffer_info {
     int32_t peakusage;
     int32_t capacity;
     int32_t stallcount;
-    float   stalltime;
+    float stalltime;
 } faux_wire_buffer_info;
-FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_buffer_info) == 20, "faux_wire_buffer_info size");
+FAUX_WIRE_STATIC_ASSERT(
+    sizeof(faux_wire_buffer_info) == 20, "faux_wire_buffer_info size"
+);
 
 typedef struct faux_wire_buffer_usage {
     faux_wire_buffer_info studiocommandqueue;
     faux_wire_buffer_info studiohandle;
 } faux_wire_buffer_usage;
-FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_buffer_usage) == 40, "faux_wire_buffer_usage size");
+FAUX_WIRE_STATIC_ASSERT(
+    sizeof(faux_wire_buffer_usage) == 40, "faux_wire_buffer_usage size"
+);
 
 typedef struct faux_wire_driver_info {
     faux_wire_guid guid;
-    int32_t        systemrate;
-    int32_t        speakermode;
-    int32_t        speakermodechannels;
-    int32_t        reserved;
+    int32_t systemrate;
+    int32_t speakermode;
+    int32_t speakermodechannels;
+    int32_t reserved;
 } faux_wire_driver_info;
-FAUX_WIRE_STATIC_ASSERT(sizeof(faux_wire_driver_info) == 32, "faux_wire_driver_info size");
+FAUX_WIRE_STATIC_ASSERT(
+    sizeof(faux_wire_driver_info) == 32, "faux_wire_driver_info size"
+);
 
 #ifdef __cplusplus
 }

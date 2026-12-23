@@ -10,6 +10,7 @@
 #define FAUXMOD_API_H
 
 #include <stdbool.h>
+
 #include "fauxmod.h"
 #include <fmod.h>
 #include <fmod_output.h>
@@ -24,11 +25,11 @@
 extern "C" {
 #endif
 
-void FMOD_SDL_Register(FMOD_SYSTEM *system);
+void FMOD_SDL_Register(FMOD_SYSTEM* system);
 
 /* Bus userdata entry points for FMOD 1.10 managed bindings */
-FMOD_RESULT FMOD_Studio_Bus_GetUserData(FMOD_STUDIO_BUS *bus, void **userdata);
-FMOD_RESULT FMOD_Studio_Bus_SetUserData(FMOD_STUDIO_BUS *bus, void *userdata);
+FMOD_RESULT FMOD_Studio_Bus_GetUserData(FMOD_STUDIO_BUS* bus, void** userdata);
+FMOD_RESULT FMOD_Studio_Bus_SetUserData(FMOD_STUDIO_BUS* bus, void* userdata);
 
 #ifdef __cplusplus
 }

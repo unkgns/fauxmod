@@ -1,0 +1,113 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ContinuationIndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 90
+
+PointerAlignment: Left
+DerivePointerAlignment: false
+
+AttributeMacros:
+  - __capability
+  - F_API
+  - F_CALL
+  - F_CALLBACK
+  - F_EXPORT
+  - FB_CALL
+  - FB_EXPORT
+  - FAUX_PUBLIC
+  - FAUX_SDL_EXPORT
+  - SDLCALL
+  - SDL_DECLSPEC
+  - WASM_RUNTIME_API_EXTERN
+
+# Braces: next line on functions;
+# K&R (same line) on records, namespaces, extern "C", and control statements.
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: false
+  AfterControlStatement: Never
+  AfterEnum: false
+  AfterExternBlock: false
+  AfterFunction: true
+  AfterNamespace: false
+  AfterObjCDeclaration: false
+  AfterStruct: false
+  AfterUnion: false
+  BeforeCatch: false
+  BeforeElse: false
+  BeforeLambdaBody: false
+  BeforeWhile: false
+  IndentBraces: false
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+  SplitEmptyNamespace: false
+
+# Blocks, namespaces, switches, and preprocessor
+IndentExternBlock: NoIndent
+NamespaceIndentation: None
+IndentCaseLabels: false
+IndentPPDirectives: None
+AccessModifierOffset: -4
+
+# Short statements, blocks, and enums
+AllowShortFunctionsOnASingleLine: All
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: false
+
+# Initializer lists, wrapping, and alignment
+Cpp11BracedListStyle: false
+SpaceBeforeCpp11BracedList: true
+BreakBeforeBinaryOperators: None
+BreakTemplateDeclarations: Yes
+AlignAfterOpenBracket: BlockIndent
+AlignOperands: AlignAfterOperator
+AlignEscapedNewlines: Left
+AlignArrayOfStructures: Left
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 1
+
+AlignConsecutiveAssignments:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignCompound: true
+  PadOperators: false
+
+AlignConsecutiveDeclarations:
+  Enabled: false
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignFunctionDeclarations: false
+  AlignFunctionPointers: true
+
+AlignConsecutiveBitFields:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+
+AlignConsecutiveMacros:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignCaseColons: false
+
+BinPackArguments: true
+BinPackParameters: true
+ExperimentalAutoDetectBinPacking: true
+
+# Includes and comments
+SortIncludes: CaseSensitive
+IncludeBlocks: Preserve
+ReflowComments: false

@@ -12,10 +12,10 @@
 #define F_USE_ATTRIBUTE 1
 #endif
 
-#include <stdbool.h>
 #include <fmod.h>
-#include <fmod_output.h>
 #include <fmod.hpp>
+#include <fmod_output.h>
+#include <stdbool.h>
 
 #include "../core/core_internal.hpp"
 #include "cpp_forward.hpp"
@@ -26,8 +26,10 @@ using namespace faux;
 
 static_assert(sizeof(FMOD_GUID) == sizeof(faux_wire_guid), "FMOD_GUID size");
 static_assert(sizeof(FMOD_VECTOR) == sizeof(faux_wire_vec3), "FMOD_VECTOR size");
-static_assert(sizeof(FMOD_3D_ATTRIBUTES) == sizeof(faux_wire_3d_attributes),
-              "FMOD_3D_ATTRIBUTES size");
+static_assert(
+    sizeof(FMOD_3D_ATTRIBUTES) == sizeof(faux_wire_3d_attributes),
+    "FMOD_3D_ATTRIBUTES size"
+);
 
 /* ------------------------------------------------------------------ */
 /* Core Global Functions                                              */
@@ -35,23 +37,24 @@ static_assert(sizeof(FMOD_3D_ATTRIBUTES) == sizeof(faux_wire_3d_attributes),
 
 extern "C" {
 
-FMOD_RESULT F_API FMOD_Memory_Initialize(void *poolmem, int poollen,
-                                         FMOD_MEMORY_ALLOC_CALLBACK useralloc,
-                                         FMOD_MEMORY_REALLOC_CALLBACK userrealloc,
-                                         FMOD_MEMORY_FREE_CALLBACK userfree,
-                                         FMOD_MEMORY_TYPE memtypeflags) {
+FMOD_RESULT F_API FMOD_Memory_Initialize(
+    void* poolmem, int poollen, FMOD_MEMORY_ALLOC_CALLBACK useralloc,
+    FMOD_MEMORY_REALLOC_CALLBACK userrealloc, FMOD_MEMORY_FREE_CALLBACK userfree,
+    FMOD_MEMORY_TYPE memtypeflags
+)
+{
     Log(kLogWarn,
         "Memory_Initialize: native allocator callbacks not forwarded "
         "(pool=%p len=%d alloc=%p realloc=%p free=%p memtype=0x%x)",
-        poolmem, poollen, reinterpret_cast<void *>(useralloc),
-        reinterpret_cast<void *>(userrealloc),
-        reinterpret_cast<void *>(userfree),
+        poolmem, poollen, reinterpret_cast<void*>(useralloc),
+        reinterpret_cast<void*>(userrealloc), reinterpret_cast<void*>(userfree),
         static_cast<unsigned>(memtypeflags));
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_Memory_GetStats(int *currentalloced, int *maxalloced,
-                                       FMOD_BOOL blocking) {
+FMOD_RESULT F_API
+FMOD_Memory_GetStats(int* currentalloced, int* maxalloced, FMOD_BOOL blocking)
+{
     ApiScope scope;
     auto p_cur = scope.alloc<int32_t>();
     auto p_max = scope.alloc<int32_t>();
@@ -65,15 +68,17 @@ FMOD_RESULT F_API FMOD_Memory_GetStats(int *currentalloced, int *maxalloced,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Debug_Initialize(FMOD_DEBUG_FLAGS flags,
-                                        FMOD_DEBUG_MODE mode,
-                                        FMOD_DEBUG_CALLBACK callback,
-                                        const char *filename) {
-    SetDebugCallback(reinterpret_cast<void *>(callback), flags,
-                     static_cast<int>(mode));
+FMOD_RESULT F_API FMOD_Debug_Initialize(
+    FMOD_DEBUG_FLAGS flags,
+    FMOD_DEBUG_MODE mode,
+    FMOD_DEBUG_CALLBACK callback,
+    const char* filename
+)
+{
+    SetDebugCallback(reinterpret_cast<void*>(callback), flags, static_cast<int>(mode));
     int32_t wire_mode = (mode == FMOD_DEBUG_MODE_CALLBACK)
-                            ? static_cast<int32_t>(FMOD_DEBUG_MODE_TTY)
-                            : static_cast<int32_t>(mode);
+                          ? static_cast<int32_t>(FMOD_DEBUG_MODE_TTY)
+                          : static_cast<int32_t>(mode);
     if (!fauxmod_is_started()) return FMOD_OK;
 
     ApiScope scope;
@@ -82,13 +87,14 @@ FMOD_RESULT F_API FMOD_Debug_Initialize(FMOD_DEBUG_FLAGS flags,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_File_SetDiskBusy(int busy) {
+FMOD_RESULT F_API FMOD_File_SetDiskBusy(int busy)
+{
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::File_SetDiskBusy(static_cast<int32_t>(busy)));
+    return static_cast<FMOD_RESULT>(wire::File_SetDiskBusy(static_cast<int32_t>(busy)));
 }
 
-FMOD_RESULT F_API FMOD_File_GetDiskBusy(int *busy) {
+FMOD_RESULT F_API FMOD_File_GetDiskBusy(int* busy)
+{
     ApiScope scope;
     auto p_busy = scope.alloc<int32_t>();
     if (!p_busy) return FMOD_ERR_MEMORY;
@@ -99,10 +105,13 @@ FMOD_RESULT F_API FMOD_File_GetDiskBusy(int *busy) {
 }
 
 #if FMOD_VERSION >= 0x00020000
-FMOD_RESULT F_API FMOD_Thread_SetAttributes(FMOD_THREAD_TYPE type,
-                                            FMOD_THREAD_AFFINITY affinity,
-                                            FMOD_THREAD_PRIORITY priority,
-                                            FMOD_THREAD_STACK_SIZE stacksize) {
+FMOD_RESULT F_API FMOD_Thread_SetAttributes(
+    FMOD_THREAD_TYPE type,
+    FMOD_THREAD_AFFINITY affinity,
+    FMOD_THREAD_PRIORITY priority,
+    FMOD_THREAD_STACK_SIZE stacksize
+)
+{
     UNUSED(type, affinity, priority, stacksize);
     return FMOD_OK;
 }
@@ -113,10 +122,9 @@ FMOD_RESULT F_API FMOD_Thread_SetAttributes(FMOD_THREAD_TYPE type,
 /* ------------------------------------------------------------------ */
 
 #if FMOD_VERSION >= 0x00020000
-FMOD_RESULT F_API FMOD_System_Create(FMOD_SYSTEM **system,
-                                     unsigned int headerversion)
+FMOD_RESULT F_API FMOD_System_Create(FMOD_SYSTEM** system, unsigned int headerversion)
 #else
-FMOD_RESULT F_API FMOD_System_Create(FMOD_SYSTEM **system)
+FMOD_RESULT F_API FMOD_System_Create(FMOD_SYSTEM** system)
 #endif
 {
 #if FMOD_VERSION >= 0x00020000
@@ -139,7 +147,8 @@ FMOD_RESULT F_API FMOD_System_Create(FMOD_SYSTEM **system)
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_Release(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_Release(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -150,15 +159,16 @@ FMOD_RESULT F_API FMOD_System_Release(FMOD_SYSTEM *system) {
     {
         ApiScope scope;
         r = wire::System_Release(h);
-        if (CurrentCoreSystem() == h) RecordCoreSystem(GuestHandle<FMOD_SYSTEM>{});
+        if (CurrentCoreSystem() == h) RecordCoreSystem(GuestHandle<FMOD_SYSTEM> {});
         ReleaseDspLockHold();
     }
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_Init(FMOD_SYSTEM *system, int maxchannels,
-                                   FMOD_INITFLAGS flags,
-                                   void *extradriverdata) {
+FMOD_RESULT F_API FMOD_System_Init(
+    FMOD_SYSTEM* system, int maxchannels, FMOD_INITFLAGS flags, void* extradriverdata
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (extradriverdata) {
@@ -173,8 +183,9 @@ FMOD_RESULT F_API FMOD_System_Init(FMOD_SYSTEM *system, int maxchannels,
     int32_t r;
     {
         ApiScope scope;
-        r = wire::System_Init(h, static_cast<int32_t>(maxchannels),
-                            static_cast<uint32_t>(flags));
+        r = wire::System_Init(
+            h, static_cast<int32_t>(maxchannels), static_cast<uint32_t>(flags)
+        );
     }
     if (r == FMOD_OK) {
         ActivateSystemAudio(h);
@@ -184,7 +195,8 @@ FMOD_RESULT F_API FMOD_System_Init(FMOD_SYSTEM *system, int maxchannels,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_Close(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_Close(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     DeactivateSystemAudio();
@@ -198,20 +210,21 @@ FMOD_RESULT F_API FMOD_System_Close(FMOD_SYSTEM *system) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_Update(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_Update(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     /* Defer frame update rather than stalling renderer during background bank load */
     if (!TryAcquireApiLock()) return FMOD_OK;
     uint32_t saved = ScratchGetCursor();
-    int32_t r = wire::System_Update(h);
+    int32_t r      = wire::System_Update(h);
     ScratchSetCursor(saved);
     ReleaseApiLock();
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_SetOutput(FMOD_SYSTEM *system,
-                                        FMOD_OUTPUTTYPE output) {
+FMOD_RESULT F_API FMOD_System_SetOutput(FMOD_SYSTEM* system, FMOD_OUTPUTTYPE output)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     switch (output) {
@@ -220,23 +233,21 @@ FMOD_RESULT F_API FMOD_System_SetOutput(FMOD_SYSTEM *system,
     case FMOD_OUTPUTTYPE_NOSOUND_NRT:
     case FMOD_OUTPUTTYPE_WEBAUDIO:
     case FMOD_OUTPUTTYPE_WAVWRITER:
-    case FMOD_OUTPUTTYPE_WAVWRITER_NRT:
-        return FMOD_OK;
-    default:
-        return FMOD_ERR_UNSUPPORTED;
+    case FMOD_OUTPUTTYPE_WAVWRITER_NRT: return FMOD_OK;
+    default:                            return FMOD_ERR_UNSUPPORTED;
     }
 }
 
-FMOD_RESULT F_API FMOD_System_GetOutput(FMOD_SYSTEM *system,
-                                        FMOD_OUTPUTTYPE *output) {
+FMOD_RESULT F_API FMOD_System_GetOutput(FMOD_SYSTEM* system, FMOD_OUTPUTTYPE* output)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (output) *output = FMOD_OUTPUTTYPE_WEBAUDIO;
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_System_GetNumDrivers(FMOD_SYSTEM *system,
-                                            int *numdrivers) {
+FMOD_RESULT F_API FMOD_System_GetNumDrivers(FMOD_SYSTEM* system, int* numdrivers)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (HasHostOutputPlugin()) return HostOutputGetNumDrivers(numdrivers);
@@ -250,26 +261,28 @@ FMOD_RESULT F_API FMOD_System_GetNumDrivers(FMOD_SYSTEM *system,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_GetDriverInfo(FMOD_SYSTEM *system, int id,
-                                            char *name, int namelen,
-                                            FMOD_GUID *guid, int *systemrate,
-                                            FMOD_SPEAKERMODE *speakermode,
-                                            int *speakermodechannels) {
+FMOD_RESULT F_API FMOD_System_GetDriverInfo(
+    FMOD_SYSTEM* system, int id, char* name, int namelen, FMOD_GUID* guid,
+    int* systemrate, FMOD_SPEAKERMODE* speakermode, int* speakermodechannels
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (HasHostOutputPlugin()) {
-        return HostOutputGetDriverInfo(id, name, namelen, guid, systemrate,
-                                       speakermode, speakermodechannels);
+        return HostOutputGetDriverInfo(
+            id, name, namelen, guid, systemrate, speakermode, speakermodechannels
+        );
     }
 
     ApiScope scope;
-    int cap = namelen > 0 ? namelen : 256;
+    int cap     = namelen > 0 ? namelen : 256;
     auto g_name = scope.alloc<char>(static_cast<size_t>(cap));
     auto p_info = scope.alloc<faux_wire_driver_info>();
     if (!g_name || !p_info) return FMOD_ERR_MEMORY;
 
-    int32_t r = wire::System_GetDriverInfo(h, static_cast<int32_t>(id), g_name,
-                                           static_cast<int32_t>(cap), p_info);
+    int32_t r = wire::System_GetDriverInfo(
+        h, static_cast<int32_t>(id), g_name, static_cast<int32_t>(cap), p_info
+    );
     if (r == FMOD_OK) {
         if (name && namelen > 0) ReadCStr(g_name, name, static_cast<size_t>(namelen));
         faux_wire_driver_info info = ReadVal(p_info);
@@ -281,17 +294,20 @@ FMOD_RESULT F_API FMOD_System_GetDriverInfo(FMOD_SYSTEM *system, int id,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_SetDriver(FMOD_SYSTEM *system, int driver) {
+FMOD_RESULT F_API FMOD_System_SetDriver(FMOD_SYSTEM* system, int driver)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (HasHostOutputPlugin()) return HostOutputSetDriver(driver);
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire::System_SetDriver(h, static_cast<int32_t>(driver)));
+        wire::System_SetDriver(h, static_cast<int32_t>(driver))
+    );
 }
 
-FMOD_RESULT F_API FMOD_System_GetDriver(FMOD_SYSTEM *system, int *driver) {
+FMOD_RESULT F_API FMOD_System_GetDriver(FMOD_SYSTEM* system, int* driver)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (HasHostOutputPlugin()) return HostOutputGetDriver(driver);
@@ -305,18 +321,21 @@ FMOD_RESULT F_API FMOD_System_GetDriver(FMOD_SYSTEM *system, int *driver) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_SetSoftwareChannels(FMOD_SYSTEM *system,
-                                                  int numsoftwarechannels) {
+FMOD_RESULT F_API
+FMOD_System_SetSoftwareChannels(FMOD_SYSTEM* system, int numsoftwarechannels)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire::System_SetSoftwareChannels(h, static_cast<int32_t>(numsoftwarechannels)));
+        wire::System_SetSoftwareChannels(h, static_cast<int32_t>(numsoftwarechannels))
+    );
 }
 
-FMOD_RESULT F_API FMOD_System_GetSoftwareChannels(FMOD_SYSTEM *system,
-                                                  int *numsoftwarechannels) {
+FMOD_RESULT F_API
+FMOD_System_GetSoftwareChannels(FMOD_SYSTEM* system, int* numsoftwarechannels)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -329,24 +348,27 @@ FMOD_RESULT F_API FMOD_System_GetSoftwareChannels(FMOD_SYSTEM *system,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_SetSoftwareFormat(FMOD_SYSTEM *system,
-                                                int samplerate,
-                                                FMOD_SPEAKERMODE speakermode,
-                                                int numrawspeakers) {
+FMOD_RESULT F_API FMOD_System_SetSoftwareFormat(
+    FMOD_SYSTEM* system, int samplerate, FMOD_SPEAKERMODE speakermode, int numrawspeakers
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::System_SetSoftwareFormat(h, static_cast<int32_t>(samplerate),
-                                       static_cast<int32_t>(speakermode),
-                                       static_cast<int32_t>(numrawspeakers)));
+    return static_cast<FMOD_RESULT>(wire::System_SetSoftwareFormat(
+        h, static_cast<int32_t>(samplerate), static_cast<int32_t>(speakermode),
+        static_cast<int32_t>(numrawspeakers)
+    ));
 }
 
-FMOD_RESULT F_API FMOD_System_GetSoftwareFormat(FMOD_SYSTEM *system,
-                                                int *samplerate,
-                                                FMOD_SPEAKERMODE *speakermode,
-                                                int *numrawspeakers) {
+FMOD_RESULT F_API FMOD_System_GetSoftwareFormat(
+    FMOD_SYSTEM* system,
+    int* samplerate,
+    FMOD_SPEAKERMODE* speakermode,
+    int* numrawspeakers
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -365,21 +387,23 @@ FMOD_RESULT F_API FMOD_System_GetSoftwareFormat(FMOD_SYSTEM *system,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_SetDSPBufferSize(FMOD_SYSTEM *system,
-                                               unsigned int bufferlength,
-                                               int numbuffers) {
+FMOD_RESULT F_API FMOD_System_SetDSPBufferSize(
+    FMOD_SYSTEM* system, unsigned int bufferlength, int numbuffers
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::System_SetDSPBufferSize(h, static_cast<uint32_t>(bufferlength),
-                                       static_cast<int32_t>(numbuffers)));
+    return static_cast<FMOD_RESULT>(wire::System_SetDSPBufferSize(
+        h, static_cast<uint32_t>(bufferlength), static_cast<int32_t>(numbuffers)
+    ));
 }
 
-FMOD_RESULT F_API FMOD_System_GetDSPBufferSize(FMOD_SYSTEM *system,
-                                               unsigned int *bufferlength,
-                                               int *numbuffers) {
+FMOD_RESULT F_API FMOD_System_GetDSPBufferSize(
+    FMOD_SYSTEM* system, unsigned int* bufferlength, int* numbuffers
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -397,12 +421,11 @@ FMOD_RESULT F_API FMOD_System_GetDSPBufferSize(FMOD_SYSTEM *system,
 }
 
 #if FMOD_VERSION >= 0x00020300
-FMOD_RESULT F_API FMOD_System_GetVersion(FMOD_SYSTEM *system,
-                                         unsigned int *version,
-                                         unsigned int *buildnumber)
+FMOD_RESULT F_API FMOD_System_GetVersion(
+    FMOD_SYSTEM* system, unsigned int* version, unsigned int* buildnumber
+)
 #else
-FMOD_RESULT F_API FMOD_System_GetVersion(FMOD_SYSTEM *system,
-                                         unsigned int *version)
+FMOD_RESULT F_API FMOD_System_GetVersion(FMOD_SYSTEM* system, unsigned int* version)
 #endif
 {
     auto h = RequireHandle(system);
@@ -423,22 +446,23 @@ FMOD_RESULT F_API FMOD_System_GetVersion(FMOD_SYSTEM *system,
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_System_Set3DSettings(FMOD_SYSTEM *system,
-                                            float dopplerscale,
-                                            float distancefactor,
-                                            float rolloffscale) {
+FMOD_RESULT F_API FMOD_System_Set3DSettings(
+    FMOD_SYSTEM* system, float dopplerscale, float distancefactor, float rolloffscale
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire::System_Set3DSettings(h, dopplerscale, distancefactor, rolloffscale));
+        wire::System_Set3DSettings(h, dopplerscale, distancefactor, rolloffscale)
+    );
 }
 
-FMOD_RESULT F_API FMOD_System_Get3DSettings(FMOD_SYSTEM *system,
-                                            float *dopplerscale,
-                                            float *distancefactor,
-                                            float *rolloffscale) {
+FMOD_RESULT F_API FMOD_System_Get3DSettings(
+    FMOD_SYSTEM* system, float* dopplerscale, float* distancefactor, float* rolloffscale
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -457,7 +481,8 @@ FMOD_RESULT F_API FMOD_System_Get3DSettings(FMOD_SYSTEM *system,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_MixerSuspend(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_MixerSuspend(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -465,7 +490,8 @@ FMOD_RESULT F_API FMOD_System_MixerSuspend(FMOD_SYSTEM *system) {
     return static_cast<FMOD_RESULT>(wire::System_MixerSuspend(h));
 }
 
-FMOD_RESULT F_API FMOD_System_MixerResume(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_MixerResume(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -473,9 +499,9 @@ FMOD_RESULT F_API FMOD_System_MixerResume(FMOD_SYSTEM *system) {
     return static_cast<FMOD_RESULT>(wire::System_MixerResume(h));
 }
 
-FMOD_RESULT F_API FMOD_System_GetChannelsPlaying(FMOD_SYSTEM *system,
-                                                 int *channels,
-                                                 int *realchannels) {
+FMOD_RESULT F_API
+FMOD_System_GetChannelsPlaying(FMOD_SYSTEM* system, int* channels, int* realchannels)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -493,8 +519,8 @@ FMOD_RESULT F_API FMOD_System_GetChannelsPlaying(FMOD_SYSTEM *system,
 }
 
 #if FMOD_VERSION >= 0x00020000
-FMOD_RESULT F_API FMOD_System_GetCPUUsage(FMOD_SYSTEM *system,
-                                          FMOD_CPU_USAGE *usage) {
+FMOD_RESULT F_API FMOD_System_GetCPUUsage(FMOD_SYSTEM* system, FMOD_CPU_USAGE* usage)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!usage) return FMOD_ERR_INVALID_PARAM;
@@ -507,19 +533,21 @@ FMOD_RESULT F_API FMOD_System_GetCPUUsage(FMOD_SYSTEM *system,
     if (r == FMOD_OK) {
         faux_wire_cpu_usage u = ReadVal(p_u);
         memset(usage, 0, sizeof(*usage));
-        usage->dsp = u.dsp;
-        usage->stream = u.stream;
-        usage->geometry = u.geometry;
-        usage->update = u.update;
+        usage->dsp          = u.dsp;
+        usage->stream       = u.stream;
+        usage->geometry     = u.geometry;
+        usage->update       = u.update;
         usage->convolution1 = u.convolution1;
         usage->convolution2 = u.convolution2;
     }
     return static_cast<FMOD_RESULT>(r);
 }
 #else
-FMOD_RESULT F_API FMOD_System_GetCPUUsage(FMOD_SYSTEM *system, float *dsp,
-                                          float *stream, float *geometry,
-                                          float *update, float *total) {
+FMOD_RESULT F_API FMOD_System_GetCPUUsage(
+    FMOD_SYSTEM* system, float* dsp, float* stream, float* geometry, float* update,
+    float* total
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -541,7 +569,9 @@ FMOD_RESULT F_API FMOD_System_GetCPUUsage(FMOD_SYSTEM *system, float *dsp,
 #endif
 
 FMOD_RESULT F_API FMOD_System_CreateChannelGroup(
-    FMOD_SYSTEM *system, const char *name, FMOD_CHANNELGROUP **channelgroup) {
+    FMOD_SYSTEM* system, const char* name, FMOD_CHANNELGROUP** channelgroup
+)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!channelgroup) return FMOD_ERR_INVALID_PARAM;
@@ -559,8 +589,9 @@ FMOD_RESULT F_API FMOD_System_CreateChannelGroup(
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_GetMasterChannelGroup(
-    FMOD_SYSTEM *system, FMOD_CHANNELGROUP **channelgroup) {
+FMOD_RESULT F_API
+FMOD_System_GetMasterChannelGroup(FMOD_SYSTEM* system, FMOD_CHANNELGROUP** channelgroup)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!channelgroup) return FMOD_ERR_INVALID_PARAM;
@@ -577,8 +608,9 @@ FMOD_RESULT F_API FMOD_System_GetMasterChannelGroup(
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_GetMasterSoundGroup(
-    FMOD_SYSTEM *system, FMOD_SOUNDGROUP **soundgroup) {
+FMOD_RESULT F_API
+FMOD_System_GetMasterSoundGroup(FMOD_SYSTEM* system, FMOD_SOUNDGROUP** soundgroup)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!soundgroup) return FMOD_ERR_INVALID_PARAM;
@@ -595,8 +627,9 @@ FMOD_RESULT F_API FMOD_System_GetMasterSoundGroup(
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_GetChannel(FMOD_SYSTEM *system, int channelid,
-                                         FMOD_CHANNEL **channel) {
+FMOD_RESULT F_API
+FMOD_System_GetChannel(FMOD_SYSTEM* system, int channelid, FMOD_CHANNEL** channel)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (!channel) return FMOD_ERR_INVALID_PARAM;
@@ -613,10 +646,11 @@ FMOD_RESULT F_API FMOD_System_GetChannel(FMOD_SYSTEM *system, int channelid,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_PlaySound(FMOD_SYSTEM *system, FMOD_SOUND *sound,
-                                        FMOD_CHANNELGROUP *channelgroup,
-                                        FMOD_BOOL paused,
-                                        FMOD_CHANNEL **channel) {
+FMOD_RESULT F_API FMOD_System_PlaySound(
+    FMOD_SYSTEM* system, FMOD_SOUND* sound, FMOD_CHANNELGROUP* channelgroup,
+    FMOD_BOOL paused, FMOD_CHANNEL** channel
+)
+{
     GuestHandle<FMOD_SYSTEM> h;
     GuestHandle<FMOD_SOUND> sh;
     GuestHandle<FMOD_CHANNELGROUP> gh;
@@ -637,15 +671,16 @@ FMOD_RESULT F_API FMOD_System_PlaySound(FMOD_SYSTEM *system, FMOD_SOUND *sound,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_GetOutputHandle(FMOD_SYSTEM *system,
-                                              void **handle) {
+FMOD_RESULT F_API FMOD_System_GetOutputHandle(FMOD_SYSTEM* system, void** handle)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     if (handle) *handle = nullptr;
     return FMOD_OK;
 }
 
-FMOD_RESULT F_API FMOD_System_LockDSP(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_LockDSP(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -665,7 +700,8 @@ FMOD_RESULT F_API FMOD_System_LockDSP(FMOD_SYSTEM *system) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_UnlockDSP(FMOD_SYSTEM *system) {
+FMOD_RESULT F_API FMOD_System_UnlockDSP(FMOD_SYSTEM* system)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -684,14 +720,15 @@ FMOD_RESULT F_API FMOD_System_UnlockDSP(FMOD_SYSTEM *system) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_System_SetUserData(FMOD_SYSTEM *system, void *userdata) {
+FMOD_RESULT F_API FMOD_System_SetUserData(FMOD_SYSTEM* system, void* userdata)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectSetUserData(h, userdata);
 }
 
-FMOD_RESULT F_API FMOD_System_GetUserData(FMOD_SYSTEM *system,
-                                          void **userdata) {
+FMOD_RESULT F_API FMOD_System_GetUserData(FMOD_SYSTEM* system, void** userdata)
+{
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectGetUserData(h, userdata);
@@ -699,89 +736,118 @@ FMOD_RESULT F_API FMOD_System_GetUserData(FMOD_SYSTEM *system,
 
 /* Host output plugin registration */
 FMOD_RESULT F_API FMOD_System_RegisterOutput(
-    FMOD_SYSTEM *system, const FMOD_OUTPUT_DESCRIPTION *description,
-    unsigned int *handle) {
+    FMOD_SYSTEM* system, const FMOD_OUTPUT_DESCRIPTION* description, unsigned int* handle
+)
+{
     UNUSED(system);
     return RegisterHostOutput(description, handle);
 }
 
-FMOD_RESULT F_API FMOD_System_SetOutputByPlugin(FMOD_SYSTEM *system,
-                                                unsigned int handle) {
+FMOD_RESULT F_API FMOD_System_SetOutputByPlugin(FMOD_SYSTEM* system, unsigned int handle)
+{
     UNUSED(system);
     return SetHostOutputByPlugin(handle);
 }
 
-FMOD_RESULT F_API FMOD_System_GetOutputByPlugin(FMOD_SYSTEM *system,
-                                                unsigned int *handle) {
+FMOD_RESULT F_API FMOD_System_GetOutputByPlugin(FMOD_SYSTEM* system, unsigned int* handle)
+{
     UNUSED(system);
     return GetHostOutputByPlugin(handle);
 }
 
 /* Explicit boundary rejects */
-FMOD_RESULT F_API FMOD_System_CreateSound(FMOD_SYSTEM *system,
-                                          const char *name_or_data,
-                                          FMOD_MODE mode,
-                                          FMOD_CREATESOUNDEXINFO *exinfo,
-                                          FMOD_SOUND **sound) {
+FMOD_RESULT F_API FMOD_System_CreateSound(
+    FMOD_SYSTEM* system,
+    const char* name_or_data,
+    FMOD_MODE mode,
+    FMOD_CREATESOUNDEXINFO* exinfo,
+    FMOD_SOUND** sound
+)
+{
     UNUSED(system, name_or_data, mode, exinfo, sound);
-    return Reject("FMOD_System_CreateSound",
-                  "FMOD_CREATESOUNDEXINFO carries native pointers/callbacks");
+    return Reject(
+        "FMOD_System_CreateSound",
+        "FMOD_CREATESOUNDEXINFO carries native pointers/callbacks"
+    );
 }
 
-FMOD_RESULT F_API FMOD_System_CreateStream(FMOD_SYSTEM *system,
-                                           const char *name_or_data,
-                                           FMOD_MODE mode,
-                                           FMOD_CREATESOUNDEXINFO *exinfo,
-                                           FMOD_SOUND **sound) {
+FMOD_RESULT F_API FMOD_System_CreateStream(
+    FMOD_SYSTEM* system,
+    const char* name_or_data,
+    FMOD_MODE mode,
+    FMOD_CREATESOUNDEXINFO* exinfo,
+    FMOD_SOUND** sound
+)
+{
     UNUSED(system, name_or_data, mode, exinfo, sound);
-    return Reject("FMOD_System_CreateStream",
-                  "FMOD_CREATESOUNDEXINFO carries native pointers/callbacks");
+    return Reject(
+        "FMOD_System_CreateStream",
+        "FMOD_CREATESOUNDEXINFO carries native pointers/callbacks"
+    );
 }
 
 FMOD_RESULT F_API FMOD_System_SetFileSystem(
-    FMOD_SYSTEM *system, FMOD_FILE_OPEN_CALLBACK useropen,
+    FMOD_SYSTEM* system, FMOD_FILE_OPEN_CALLBACK useropen,
     FMOD_FILE_CLOSE_CALLBACK userclose, FMOD_FILE_READ_CALLBACK userread,
     FMOD_FILE_SEEK_CALLBACK userseek, FMOD_FILE_ASYNCREAD_CALLBACK userasyncread,
-    FMOD_FILE_ASYNCCANCEL_CALLBACK userasynccancel, int blockalign) {
-    UNUSED(system, useropen, userclose, userread,
-           userseek, userasyncread, userasynccancel, blockalign);
+    FMOD_FILE_ASYNCCANCEL_CALLBACK userasynccancel, int blockalign
+)
+{
+    UNUSED(
+        system, useropen, userclose, userread, userseek, userasyncread, userasynccancel,
+        blockalign
+    );
     return Reject("FMOD_System_SetFileSystem", "native file callbacks");
 }
 
 FMOD_RESULT F_API FMOD_System_AttachFileSystem(
-    FMOD_SYSTEM *system, FMOD_FILE_OPEN_CALLBACK useropen,
-    FMOD_FILE_CLOSE_CALLBACK userclose, FMOD_FILE_READ_CALLBACK userread,
-    FMOD_FILE_SEEK_CALLBACK userseek) {
+    FMOD_SYSTEM* system,
+    FMOD_FILE_OPEN_CALLBACK useropen,
+    FMOD_FILE_CLOSE_CALLBACK userclose,
+    FMOD_FILE_READ_CALLBACK userread,
+    FMOD_FILE_SEEK_CALLBACK userseek
+)
+{
     UNUSED(system, useropen, userclose, userread, userseek);
     return Reject("FMOD_System_AttachFileSystem", "native file callbacks");
 }
 
-FMOD_RESULT F_API FMOD_System_SetCallback(FMOD_SYSTEM *system,
-                                          FMOD_SYSTEM_CALLBACK callback,
-                                          FMOD_SYSTEM_CALLBACK_TYPE callbackmask) {
+FMOD_RESULT F_API FMOD_System_SetCallback(
+    FMOD_SYSTEM* system,
+    FMOD_SYSTEM_CALLBACK callback,
+    FMOD_SYSTEM_CALLBACK_TYPE callbackmask
+)
+{
     UNUSED(system, callback, callbackmask);
     return Reject("FMOD_System_SetCallback", "native function pointer callback");
 }
 
-FMOD_RESULT F_API FMOD_System_GetAdvancedSettings(
-    FMOD_SYSTEM *system, FMOD_ADVANCEDSETTINGS *settings) {
+FMOD_RESULT F_API
+FMOD_System_GetAdvancedSettings(FMOD_SYSTEM* system, FMOD_ADVANCEDSETTINGS* settings)
+{
     UNUSED(system, settings);
-    return Reject("FMOD_System_GetAdvancedSettings",
-                  "FMOD_ADVANCEDSETTINGS contains native pointers");
+    return Reject(
+        "FMOD_System_GetAdvancedSettings",
+        "FMOD_ADVANCEDSETTINGS contains native pointers"
+    );
 }
 
-FMOD_RESULT F_API FMOD_System_SetAdvancedSettings(
-    FMOD_SYSTEM *system, FMOD_ADVANCEDSETTINGS *settings) {
+FMOD_RESULT F_API
+FMOD_System_SetAdvancedSettings(FMOD_SYSTEM* system, FMOD_ADVANCEDSETTINGS* settings)
+{
     UNUSED(system, settings);
-    return Reject("FMOD_System_SetAdvancedSettings",
-                  "FMOD_ADVANCEDSETTINGS contains native pointers");
+    return Reject(
+        "FMOD_System_SetAdvancedSettings",
+        "FMOD_ADVANCEDSETTINGS contains native pointers"
+    );
 }
 
 /* ------------------------------------------------------------------ */
 /* Core ChannelGroup & Channel                                        */
 /* ------------------------------------------------------------------ */
 
-FMOD_RESULT F_API FMOD_ChannelGroup_Release(FMOD_CHANNELGROUP *channelgroup) {
+FMOD_RESULT F_API FMOD_ChannelGroup_Release(FMOD_CHANNELGROUP* channelgroup)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     ReclaimObjectUserData(h);
@@ -790,7 +856,8 @@ FMOD_RESULT F_API FMOD_ChannelGroup_Release(FMOD_CHANNELGROUP *channelgroup) {
     return static_cast<FMOD_RESULT>(wire::ChannelGroup_Release(h));
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_Stop(FMOD_CHANNELGROUP *channelgroup) {
+FMOD_RESULT F_API FMOD_ChannelGroup_Stop(FMOD_CHANNELGROUP* channelgroup)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -798,18 +865,21 @@ FMOD_RESULT F_API FMOD_ChannelGroup_Stop(FMOD_CHANNELGROUP *channelgroup) {
     return static_cast<FMOD_RESULT>(wire::ChannelGroup_Stop(h));
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_SetPaused(FMOD_CHANNELGROUP *channelgroup,
-                                              FMOD_BOOL paused) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_SetPaused(FMOD_CHANNELGROUP* channelgroup, FMOD_BOOL paused)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire::ChannelGroup_SetPaused(h, static_cast<int32_t>(paused)));
+        wire::ChannelGroup_SetPaused(h, static_cast<int32_t>(paused))
+    );
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_GetPaused(FMOD_CHANNELGROUP *channelgroup,
-                                              FMOD_BOOL *paused) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_GetPaused(FMOD_CHANNELGROUP* channelgroup, FMOD_BOOL* paused)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -822,8 +892,9 @@ FMOD_RESULT F_API FMOD_ChannelGroup_GetPaused(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_SetVolume(FMOD_CHANNELGROUP *channelgroup,
-                                              float volume) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_SetVolume(FMOD_CHANNELGROUP* channelgroup, float volume)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -831,8 +902,9 @@ FMOD_RESULT F_API FMOD_ChannelGroup_SetVolume(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(wire::ChannelGroup_SetVolume(h, volume));
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_GetVolume(FMOD_CHANNELGROUP *channelgroup,
-                                              float *volume) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_GetVolume(FMOD_CHANNELGROUP* channelgroup, float* volume)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -845,8 +917,8 @@ FMOD_RESULT F_API FMOD_ChannelGroup_GetVolume(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_SetPitch(FMOD_CHANNELGROUP *channelgroup,
-                                             float pitch) {
+FMOD_RESULT F_API FMOD_ChannelGroup_SetPitch(FMOD_CHANNELGROUP* channelgroup, float pitch)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -854,8 +926,9 @@ FMOD_RESULT F_API FMOD_ChannelGroup_SetPitch(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(wire::ChannelGroup_SetPitch(h, pitch));
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_GetPitch(FMOD_CHANNELGROUP *channelgroup,
-                                             float *pitch) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_GetPitch(FMOD_CHANNELGROUP* channelgroup, float* pitch)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -868,18 +941,21 @@ FMOD_RESULT F_API FMOD_ChannelGroup_GetPitch(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_SetMute(FMOD_CHANNELGROUP *channelgroup,
-                                            FMOD_BOOL mute) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_SetMute(FMOD_CHANNELGROUP* channelgroup, FMOD_BOOL mute)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire::ChannelGroup_SetMute(h, static_cast<int32_t>(mute)));
+        wire::ChannelGroup_SetMute(h, static_cast<int32_t>(mute))
+    );
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_GetMute(FMOD_CHANNELGROUP *channelgroup,
-                                            FMOD_BOOL *mute) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_GetMute(FMOD_CHANNELGROUP* channelgroup, FMOD_BOOL* mute)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -892,8 +968,9 @@ FMOD_RESULT F_API FMOD_ChannelGroup_GetMute(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_IsPlaying(FMOD_CHANNELGROUP *channelgroup,
-                                              FMOD_BOOL *isplaying) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_IsPlaying(FMOD_CHANNELGROUP* channelgroup, FMOD_BOOL* isplaying)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -906,21 +983,24 @@ FMOD_RESULT F_API FMOD_ChannelGroup_IsPlaying(FMOD_CHANNELGROUP *channelgroup,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_SetUserData(FMOD_CHANNELGROUP *channelgroup,
-                                                void *userdata) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_SetUserData(FMOD_CHANNELGROUP* channelgroup, void* userdata)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectSetUserData(h, userdata);
 }
 
-FMOD_RESULT F_API FMOD_ChannelGroup_GetUserData(FMOD_CHANNELGROUP *channelgroup,
-                                                void **userdata) {
+FMOD_RESULT F_API
+FMOD_ChannelGroup_GetUserData(FMOD_CHANNELGROUP* channelgroup, void** userdata)
+{
     auto h = RequireHandle(channelgroup);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectGetUserData(h, userdata);
 }
 
-FMOD_RESULT F_API FMOD_Channel_Stop(FMOD_CHANNEL *channel) {
+FMOD_RESULT F_API FMOD_Channel_Stop(FMOD_CHANNEL* channel)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -928,18 +1008,19 @@ FMOD_RESULT F_API FMOD_Channel_Stop(FMOD_CHANNEL *channel) {
     return static_cast<FMOD_RESULT>(wire::Channel_Stop(h));
 }
 
-FMOD_RESULT F_API FMOD_Channel_SetPaused(FMOD_CHANNEL *channel,
-                                         FMOD_BOOL paused) {
+FMOD_RESULT F_API FMOD_Channel_SetPaused(FMOD_CHANNEL* channel, FMOD_BOOL paused)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
     return static_cast<FMOD_RESULT>(
-        wire::Channel_SetPaused(h, static_cast<int32_t>(paused)));
+        wire::Channel_SetPaused(h, static_cast<int32_t>(paused))
+    );
 }
 
-FMOD_RESULT F_API FMOD_Channel_GetPaused(FMOD_CHANNEL *channel,
-                                         FMOD_BOOL *paused) {
+FMOD_RESULT F_API FMOD_Channel_GetPaused(FMOD_CHANNEL* channel, FMOD_BOOL* paused)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -952,7 +1033,8 @@ FMOD_RESULT F_API FMOD_Channel_GetPaused(FMOD_CHANNEL *channel,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Channel_SetVolume(FMOD_CHANNEL *channel, float volume) {
+FMOD_RESULT F_API FMOD_Channel_SetVolume(FMOD_CHANNEL* channel, float volume)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -960,7 +1042,8 @@ FMOD_RESULT F_API FMOD_Channel_SetVolume(FMOD_CHANNEL *channel, float volume) {
     return static_cast<FMOD_RESULT>(wire::Channel_SetVolume(h, volume));
 }
 
-FMOD_RESULT F_API FMOD_Channel_GetVolume(FMOD_CHANNEL *channel, float *volume) {
+FMOD_RESULT F_API FMOD_Channel_GetVolume(FMOD_CHANNEL* channel, float* volume)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -973,7 +1056,8 @@ FMOD_RESULT F_API FMOD_Channel_GetVolume(FMOD_CHANNEL *channel, float *volume) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Channel_SetPitch(FMOD_CHANNEL *channel, float pitch) {
+FMOD_RESULT F_API FMOD_Channel_SetPitch(FMOD_CHANNEL* channel, float pitch)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -981,7 +1065,8 @@ FMOD_RESULT F_API FMOD_Channel_SetPitch(FMOD_CHANNEL *channel, float pitch) {
     return static_cast<FMOD_RESULT>(wire::Channel_SetPitch(h, pitch));
 }
 
-FMOD_RESULT F_API FMOD_Channel_GetPitch(FMOD_CHANNEL *channel, float *pitch) {
+FMOD_RESULT F_API FMOD_Channel_GetPitch(FMOD_CHANNEL* channel, float* pitch)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -994,16 +1079,17 @@ FMOD_RESULT F_API FMOD_Channel_GetPitch(FMOD_CHANNEL *channel, float *pitch) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Channel_SetMute(FMOD_CHANNEL *channel, FMOD_BOOL mute) {
+FMOD_RESULT F_API FMOD_Channel_SetMute(FMOD_CHANNEL* channel, FMOD_BOOL mute)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     ApiScope scope;
-    return static_cast<FMOD_RESULT>(
-        wire::Channel_SetMute(h, static_cast<int32_t>(mute)));
+    return static_cast<FMOD_RESULT>(wire::Channel_SetMute(h, static_cast<int32_t>(mute)));
 }
 
-FMOD_RESULT F_API FMOD_Channel_GetMute(FMOD_CHANNEL *channel, FMOD_BOOL *mute) {
+FMOD_RESULT F_API FMOD_Channel_GetMute(FMOD_CHANNEL* channel, FMOD_BOOL* mute)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -1016,8 +1102,8 @@ FMOD_RESULT F_API FMOD_Channel_GetMute(FMOD_CHANNEL *channel, FMOD_BOOL *mute) {
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Channel_IsPlaying(FMOD_CHANNEL *channel,
-                                         FMOD_BOOL *isplaying) {
+FMOD_RESULT F_API FMOD_Channel_IsPlaying(FMOD_CHANNEL* channel, FMOD_BOOL* isplaying)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
@@ -1030,21 +1116,22 @@ FMOD_RESULT F_API FMOD_Channel_IsPlaying(FMOD_CHANNEL *channel,
     return static_cast<FMOD_RESULT>(r);
 }
 
-FMOD_RESULT F_API FMOD_Channel_SetUserData(FMOD_CHANNEL *channel,
-                                           void *userdata) {
+FMOD_RESULT F_API FMOD_Channel_SetUserData(FMOD_CHANNEL* channel, void* userdata)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectSetUserData(h, userdata);
 }
 
-FMOD_RESULT F_API FMOD_Channel_GetUserData(FMOD_CHANNEL *channel,
-                                           void **userdata) {
+FMOD_RESULT F_API FMOD_Channel_GetUserData(FMOD_CHANNEL* channel, void** userdata)
+{
     auto h = RequireHandle(channel);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
     return ObjectGetUserData(h, userdata);
 }
 
 /* Single canonical Core symbol list shared by FMOD5_* aliases & g_core_syms */
+// clang-format off
 #define FAUX_CORE_SUBS(X)                                                       \
     X(Memory_Initialize) X(Memory_GetStats) X(Debug_Initialize)                 \
     X(File_SetDiskBusy) X(File_GetDiskBusy)                                     \
@@ -1087,6 +1174,7 @@ FAUX_CORE_SUBS(FAUX_FMOD5_ALIAS)
 FAUX_FMOD5_ALIAS(Thread_SetAttributes)
 #undef FAUX_FMOD5_ALIAS
 #endif
+// clang-format on
 
 } // extern "C"
 
@@ -1099,6 +1187,7 @@ namespace FMOD {
 #define CORE_FWD_M(Cls, meth, CMethod, arity) \
     FAUX_CPP_FWD_M(Cls, meth, FMOD_##Cls##_##CMethod, arity)
 
+// clang-format off
 CORE_FWD_M(System, release,               Release,               0)
 CORE_FWD_M(System, setOutput,             SetOutput,             1)
 CORE_FWD_M(System, getOutput,             GetOutput,             1)
@@ -1168,6 +1257,7 @@ FAUX_CPP_FWD_CC_1(getUserData, FMOD_ChannelGroup_GetUserData)
 CORE_FWD_M(ChannelGroup, release, Release, 0)
 
 #undef CORE_FWD_M
+// clang-format on
 
 } // namespace FMOD
 
@@ -1177,9 +1267,10 @@ CORE_FWD_M(ChannelGroup, release, Release, 0)
 
 namespace faux {
 
+// clang-format off
 static const SymEntry g_core_syms[] = {
-#define FAUX_SYM_FMOD(sub)  { "FMOD_" #sub,  reinterpret_cast<void *>(FMOD_##sub) },
-#define FAUX_SYM_FMOD5(sub) { "FMOD5_" #sub, reinterpret_cast<void *>(FMOD5_##sub) },
+#define FAUX_SYM_FMOD(sub)  { "FMOD_" #sub,  reinterpret_cast<void*>(FMOD_##sub) },
+#define FAUX_SYM_FMOD5(sub) { "FMOD5_" #sub, reinterpret_cast<void*>(FMOD5_##sub) },
     FAUX_CORE_SUBS(FAUX_SYM_FMOD)
 #if FMOD_VERSION >= 0x00020000
     FAUX_SYM_FMOD(Thread_SetAttributes)
@@ -1189,6 +1280,7 @@ static const SymEntry g_core_syms[] = {
 #undef FAUX_SYM_FMOD
 #undef FAUX_SYM_FMOD5
 };
+// clang-format on
 
 #undef FAUX_CORE_SUBS
 

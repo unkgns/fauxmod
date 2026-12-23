@@ -14,6 +14,7 @@
  * SPDX-License-Identifier: Zlib
  */
 
+// clang-format off
 /* ABI introspection & driver lifecycle */
 FAUX_WIRE_OP(GetABIInfo,         WireResult(Ptr<faux_wire_abi_info>))
 FAUX_WIRE_OP(Driver_Prepare,     WireResult(Handle<FMOD_SYSTEM>, int32_t, int32_t, int32_t, uint32_t, int32_t))
@@ -230,3 +231,4 @@ FAUX_WIRE_OP(Studio_VCA_GetID,              WireResult(Handle<FMOD_STUDIO_VCA>, 
 FAUX_WIRE_OP(Studio_VCA_GetPath,            WireResult(Handle<FMOD_STUDIO_VCA>, Ptr<char>, int32_t, Ptr<int32_t>))
 FAUX_WIRE_OP(Studio_VCA_GetVolume,          WireResult(Handle<FMOD_STUDIO_VCA>, Ptr<float>, Ptr<float>))
 FAUX_WIRE_OP(Studio_VCA_SetVolume,          WireResult(Handle<FMOD_STUDIO_VCA>, float))
+// clang-format on
