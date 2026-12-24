@@ -1174,6 +1174,7 @@ FAUX_CORE_SUBS(FAUX_FMOD5_ALIAS)
 FAUX_FMOD5_ALIAS(Thread_SetAttributes)
 #undef FAUX_FMOD5_ALIAS
 #endif
+#undef FAUX_CORE_SUBS
 // clang-format on
 
 } // extern "C"
@@ -1260,30 +1261,3 @@ CORE_FWD_M(ChannelGroup, release, Release, 0)
 // clang-format on
 
 } // namespace FMOD
-
-/* ------------------------------------------------------------------ */
-/* Core Symbol Lookup Table                                           */
-/* ------------------------------------------------------------------ */
-
-namespace faux {
-
-// clang-format off
-static const SymEntry g_core_syms[] = {
-#define FAUX_SYM_FMOD(sub)  { "FMOD_" #sub,  reinterpret_cast<void*>(FMOD_##sub) },
-#define FAUX_SYM_FMOD5(sub) { "FMOD5_" #sub, reinterpret_cast<void*>(FMOD5_##sub) },
-    FAUX_CORE_SUBS(FAUX_SYM_FMOD)
-#if FMOD_VERSION >= 0x00020000
-    FAUX_SYM_FMOD(Thread_SetAttributes)
-    FAUX_CORE_SUBS(FAUX_SYM_FMOD5)
-    FAUX_SYM_FMOD5(Thread_SetAttributes)
-#endif
-#undef FAUX_SYM_FMOD
-#undef FAUX_SYM_FMOD5
-};
-// clang-format on
-
-#undef FAUX_CORE_SUBS
-
-std::span<const SymEntry> TableCore() { return g_core_syms; }
-
-} // namespace faux

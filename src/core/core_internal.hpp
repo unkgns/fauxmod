@@ -253,16 +253,6 @@ FMOD_RESULT HostOutputGetDriverInfo(
 FMOD_RESULT HostOutputSetDriver(int driver);
 FMOD_RESULT HostOutputGetDriver(int* driver);
 
-/* Symbol table entry shared with abi_symbols.cpp */
-struct SymEntry {
-    const char* name;
-    void* addr;
-};
-
-std::span<const SymEntry> TableCore();
-std::span<const SymEntry> TableStudio();
-std::span<const SymEntry> TableSdl();
-
 } // namespace faux
 
 #endif /* FAUXMOD_CORE_INTERNAL_HPP */

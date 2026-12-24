@@ -226,8 +226,7 @@ set(FAUX_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/wasi_preview1.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/fauxmod_SDL.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/abi/abi_core.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/abi/abi_studio.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/abi/abi_symbols.cpp")
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/abi/abi_studio.cpp")
 
 set(FAUX_CXX_FLAGS
     -std=c++20

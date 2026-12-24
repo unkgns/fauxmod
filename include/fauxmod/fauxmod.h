@@ -120,22 +120,6 @@ int fauxmod_module_imports(
     void* user
 );
 
-/* ------------------------------------------------------------------------
- * Symbol surface for the CoreCLR native resolver.
- * `dso` is "fmod", "fmodstudio" or "fmod_SDL".
- * ------------------------------------------------------------------------ */
-void* fauxmod_lookup(const char* dso, const char* name);
-
-/* Exported in addition to the FMOD_* surface so the resolver can serve the
- * dl-shim (native/shared/dl_shim_fmod) symbol providers:
- *   getsym_fauxmod(name)       - "fmod" surface
- *   getsym_fauxmodStudio(name) - "fmodstudio" surface
- *   getsym_fauxmodSdl(name)    - "fmod_SDL" surface
- */
-void* getsym_fauxmod(const char* name);
-void* getsym_fauxmodStudio(const char* name);
-void* getsym_fauxmodSdl(const char* name);
-
 #ifdef __cplusplus
 }
 #endif

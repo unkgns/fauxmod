@@ -32,26 +32,20 @@ using HBus  = GuestHandle<FMOD_STUDIO_BUS>;
 using HDesc = GuestHandle<FMOD_STUDIO_EVENTDESCRIPTION>;
 using HInst = GuestHandle<FMOD_STUDIO_EVENTINSTANCE>;
 
-static_assert(std::is_invocable_v<
-              decltype(w::Studio_System_GetEvent),
-              HSys,
-              GuestPtr<char>,
-              GuestPtr<HDesc>>);
-static_assert(std::is_invocable_v<
-              decltype(w::Studio_System_GetEvent),
-              HSys,
-              GuestPtr<const char>,
-              GuestPtr<HDesc>>);
+static_assert(
+    std::is_invocable_v<
+        decltype(w::Studio_System_GetEvent), HSys, GuestPtr<char>, GuestPtr<HDesc>>
+);
+static_assert(
+    std::is_invocable_v<
+        decltype(w::Studio_System_GetEvent), HSys, GuestPtr<const char>, GuestPtr<HDesc>>
+);
+static_assert(
+    !std::is_invocable_v<
+        decltype(w::Studio_System_GetEvent), HSys, GuestPtr<const char>, GuestPtr<HBus>>
+);
 static_assert(!std::is_invocable_v<
-              decltype(w::Studio_System_GetEvent),
-              HSys,
-              GuestPtr<const char>,
-              GuestPtr<HBus>>);
-static_assert(!std::is_invocable_v<
-              decltype(w::Studio_Bank_GetPath),
-              HBank,
-              GuestPtr<const char>,
-              int32_t,
+              decltype(w::Studio_Bank_GetPath), HBank, GuestPtr<const char>, int32_t,
               GuestPtr<int32_t>>);
 static_assert(!std::is_invocable_v<decltype(w::Studio_Bank_Unload), HBus>);
 static_assert(std::is_invocable_v<decltype(w::Studio_Bank_SetUserData), HBank, uint32_t>);
@@ -85,33 +79,7 @@ int main()
     if (sizeof(void*) > 4 && reinterpret_cast<uintptr_t>(host_ptr) > 0x7fffffffu)
         check(!HInst::from_host(host_ptr, h), "64-bit native stack pointer rejected");
 
-    /* 3. Symbol table resolvers */
-    check(
-        fauxmod_lookup("fmod", "FMOD_System_Create") ==
-            reinterpret_cast<void*>(FMOD_System_Create),
-        "fauxmod_lookup resolves FMOD_System_Create"
-    );
-    check(
-        fauxmod_lookup("fmodstudio", "FMOD_Studio_System_Create") ==
-            reinterpret_cast<void*>(FMOD_Studio_System_Create),
-        "fauxmod_lookup resolves FMOD_Studio_System_Create"
-    );
-    check(
-        fauxmod_lookup("fmod_SDL", "FMOD_SDL_Register") ==
-            reinterpret_cast<void*>(FMOD_SDL_Register),
-        "fauxmod_lookup resolves FMOD_SDL_Register"
-    );
-#if FMOD_VERSION >= 0x00020000
-    check(
-        fauxmod_lookup("fmod", "FMOD5_System_Create") &&
-            fauxmod_lookup("fmod", "FMOD5_System_CreateSound") &&
-            fauxmod_lookup("fmod", "FMOD5_Channel_SetMute") &&
-            fauxmod_lookup("fmod", "FMOD5_ChannelGroup_IsPlaying"),
-        "fauxmod_lookup resolves FMOD5_* symbols on 2.x Host build"
-    );
-#endif
-
-    /* 3b. Synthetic 1.10 ParameterInstance deduplication & reclamation */
+    /* 3. Synthetic 1.10 ParameterInstance deduplication & reclamation */
     HInst ev1(0x00100010u), ev2(0x00100020u);
     faux_wire_param_desc pd {};
     pd.id    = { 0x11u, 0x22u };

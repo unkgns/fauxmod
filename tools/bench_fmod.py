@@ -59,7 +59,7 @@ def build(out, sdk20, wamr_root):
                   "-DWASM_DISABLE_HW_BOUND_CHECK=1", "-DWASM_ENABLE_THREAD_MGR=1"]
     cxx_srcs = [ROOT / "tools/bench_shim.cpp", SHIM / "core/runtime.cpp",
                 SHIM / "core/audio_puller.cpp", SHIM / "core/wasi_preview1.cpp",
-                SHIM / "abi/abi_core.cpp", SHIM / "abi/abi_studio.cpp", SHIM / "abi/abi_symbols.cpp"]
+                SHIM / "abi/abi_core.cpp", SHIM / "abi/abi_studio.cpp"]
 
     native_obj = out / "bench_native.o"
     objs = [out / f"{s.stem}.o" for s in cxx_srcs] + [out / "fauxmod_SDL.o"]

@@ -17,16 +17,16 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHIM_SOURCES = {"core": "abi/abi_core.cpp", "studio": "abi/abi_studio.cpp", "sdl": "abi/abi_symbols.cpp"}
+SHIM_SOURCES = {"core": "abi/abi_core.cpp", "studio": "abi/abi_studio.cpp", "sdl": "core/fauxmod_SDL.c"}
 DEFAULT_MODULES = {
-    "1.10": os.path.join(ROOT, "guest/build/fmod110s.exports"),
-    "2.02": os.path.join(ROOT, "guest/build/fmod202s.exports"),
-    "2.03": os.path.join(ROOT, "guest/build/fmod203t.exports"),
-    "2.04": os.path.join(ROOT, "guest/build/fmod204t.exports"),
+    "1.10": os.path.join(ROOT, "guest/build/fmod110s.faux.exports"),
+    "2.02": os.path.join(ROOT, "guest/build/fmod202s.faux.exports"),
+    "2.03": os.path.join(ROOT, "guest/build/fmod203st.faux.exports"),
+    "2.04": os.path.join(ROOT, "guest/build/fmod204st.faux.exports"),
 }
 FMOD_LIBS = ("fmod", "fmodstudio", "fmod_SDL")
 RE_ENTRY    = re.compile(r"^FMOD5?_[A-Za-z0-9_]+$")
-RE_SHIM_SYM = re.compile(r'(?:X\(\s*|\{\s*")\b(FMOD5?_[A-Za-z0-9_]+)\b')
+RE_SHIM_SYM = re.compile(r"(?:\bF_API\b|\bFAUX_PUBLIC\s+FMOD_RESULT|\bFAUX_SDL_EXPORT\s+void)\s+(FMOD5?_[A-Za-z0-9_]+)\s*\(")
 RE_MACRO    = re.compile(r"#define\s+([A-Z_][A-Z0-9_]*)\s*\(")
 RE_CALL     = re.compile(r"\b(FMOD5?_[A-Za-z0-9_]+)\(")
 RE_PINVOKE  = re.compile(r'pinvokeimpl\("([^"]+)"(?:\s+as\s+"([^"]+)")?')
@@ -61,7 +61,7 @@ def _body_has_reject(text, pos):
 
 
 RE_CORE_SUBS = re.compile(r"#define\s+FAUX_CORE_SUBS\(X\)(.*?)\n\n", re.S)
-RE_SUB_ITEM  = re.compile(r"(?:X|FAUX_SYM_FMOD5?)\(\s*([A-Za-z0-9_]+)\s*\)")
+RE_SUB_ITEM  = re.compile(r"X\(\s*([A-Za-z0-9_]+)\s*\)")
 
 
 def parse_shim(shim_dir):
@@ -81,9 +81,9 @@ def parse_shim(shim_dir):
             for m in RE_CALL.finditer(text):
                 calls.setdefault(m.group(1), m.end() - 1)
 
-        found = [m.group(1) for m in RE_SHIM_SYM.finditer(text)]
+        found = [m.group(1) for m in RE_SHIM_SYM.finditer(text)] + sorted(macro_rej)
         if m := RE_CORE_SUBS.search(text):
-            subs = RE_SUB_ITEM.findall(m.group(1)) + re.findall(r"FAUX_SYM_FMOD\(\s*([A-Za-z0-9_]+)\s*\)", text)
+            subs = RE_SUB_ITEM.findall(m.group(1)) + re.findall(r"FAUX_FMOD5_ALIAS\(\s*([A-Za-z0-9_]+)\s*\)", text)
             for sub in subs:
                 if sub != "sub":
                     found.extend((f"FMOD_{sub}", f"FMOD5_{sub}"))
@@ -150,7 +150,7 @@ def main():
                     help="consumer .NET assembly or ilspycmd dump (required, repeatable; e.g. /path/to/App.dll)")
     ap.add_argument("--shim-dir", default=os.path.join(ROOT, "src"))
     ap.add_argument("--module", action="append", default=[], metavar="VERSION=PATH",
-                    help="guest export list (default: guest/build/fmod{110s,202s,203t,204t}.exports)")
+                    help="guest export list (default: guest/build/fmod{110s,202s,203st,204st}.faux.exports)")
     ap.add_argument("--log", action="append", default=[])
     ap.add_argument("--json", help="write the full inventory as JSON")
     ap.add_argument("--keep-il", help="also write ilspycmd dumps")

@@ -14,8 +14,8 @@ ctest --test-dir build --output-on-failure
 
 - `fauxmod_wasi_read_test`: WASI preview1 descriptor table, path confinement,
   and 64 KiB read-ahead under concurrent readers.
-- `fauxmod_wire_boundary_test`: wire type traits, `fauxmod_lookup`, synthetic
-  parameter handles, and `FMOD_Studio_ParseID`.
+- `fauxmod_wire_boundary_test`: wire type traits, synthetic parameter handles,
+  and `FMOD_Studio_ParseID`.
 - `fauxmod_thread_model_test`: API lock tracking, failed-startup rollback, and
   multi-thread WAMR / `LockDSP` serialization when given a guest module.
 - `fauxmod_sdl_queue_test`: built-in `FMOD_SDL` SDL3 output plugin.

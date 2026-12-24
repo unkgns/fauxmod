@@ -5,7 +5,6 @@
         _ZN4FMOD*;
         _ZNK4FMOD*;
         fauxmod_*;
-        getsym_fauxmod*;
     local:
         *;
 };

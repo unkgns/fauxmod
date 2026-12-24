@@ -34,12 +34,6 @@ Setting `FAUXMOD_MODULE` bypasses discovery and loads only that path.
 
 ## C embedder API
 
-`include/fauxmod/fauxmod.h` exposes explicit lifecycle control and static symbol
-resolution for hosts without `dlopen`:
-
-- `fauxmod_start` and `fauxmod_stop` boot a module from a file path or memory
-  buffer, attach an optional `fauxmod_sink`, and shut down the mixer thread
-  cleanly before exit.
-- `fauxmod_lookup` and the per-library wrappers `getsym_fauxmod`,
-  `getsym_fauxmodStudio`, and `getsym_fauxmodSdl` resolve `"fmod"`,
-  `"fmodstudio"`, and `"fmod_SDL"` symbols.
+`include/fauxmod/fauxmod.h` exposes `fauxmod_start` and `fauxmod_stop` to boot a
+module from a file path or memory buffer, attach an optional `fauxmod_sink`, and
+shut down the mixer thread cleanly before exit.
