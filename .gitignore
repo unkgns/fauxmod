@@ -28,7 +28,7 @@ __pycache__/
 /test/fixtures/fspro/Build/
 
 # Local workspace blobs, test profiles, logs, and notes
-/artifacts/
+/artifacts
 /logs/
 /notes/
 /.claude/
