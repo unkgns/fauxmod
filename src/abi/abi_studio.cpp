@@ -435,6 +435,7 @@ FMOD_RESULT F_API FMOD_Studio_System_Release(FMOD_STUDIO_SYSTEM* system)
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     DeactivateSystemAudio();
+    AudioClearOutputPlugins();
     ReclaimObjectUserData(h);
 
     int32_t r;

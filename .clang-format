@@ -17,9 +17,6 @@ AttributeMacros:
   - FB_CALL
   - FB_EXPORT
   - FAUX_PUBLIC
-  - FAUX_SDL_EXPORT
-  - SDLCALL
-  - SDL_DECLSPEC
   - WASM_RUNTIME_API_EXTERN
 
 # Braces: next line on functions;

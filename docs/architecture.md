@@ -4,8 +4,8 @@
 
 - `src/abi/`: host C (`FMOD_*`, `FMOD5_*`) and C++ (`FMOD::*`, `FMOD::Studio::*`)
   wrappers compiled against headers extracted from `-DFAUXMOD_FMOD_SDK`.
-- `src/core/`: WAMR lifecycle, wasip1 file I/O, linear-memory marshalling,
-  demand-driven audio puller, and `fauxmod_SDL.c`.
+- `src/core/`: WAMR lifecycle, wasip1 file I/O, linear-memory marshalling, and
+  demand-driven audio puller.
 - `guest/`: `wasm32-wasip1` and `wasm32-wasip1-threads` shims linked with an
   FMOD HTML5 SDK archive, and optional `guest/override/` function overrides.
 
@@ -54,5 +54,6 @@ links through the C compiler driver without depending on C++ stdlib.
 - Single-threaded guests run synchronous updates and stream decoding, pulled on
   demand by `src/core/audio_puller.cpp` through `Driver_Mix`.
 
-Mixed PCM passes through a host ring buffer into either a custom `fauxmod_sink`
-or a registered `FMOD_OUTPUT_DESCRIPTION` plugin, defaulting to SDL3.
+Mixed PCM passes through a host ring buffer into a custom `fauxmod_sink`, a
+registered `MIX_DIRECT` `FMOD_OUTPUT_DESCRIPTION` plugin, or a headless rate
+limiter.

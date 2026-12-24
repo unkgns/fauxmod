@@ -924,7 +924,6 @@ int main(int argc, char** argv)
 #endif
     auto* core = reinterpret_cast<FMOD_SYSTEM*>(cpp_core);
     check(r == FMOD_OK && core, "get core/lowlevel system", r);
-    FMOD_SDL_Register(core);
 
     r = cpp_sys->initialize(128, FMOD_STUDIO_INIT_NORMAL, FMOD_INIT_NORMAL, nullptr);
     check(r == FMOD_OK, "Studio::System::initialize", r);

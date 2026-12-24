@@ -1372,6 +1372,7 @@ FAUX_PUBLIC void fauxmod_stop(void)
 
     AudioDrainToSink();
     AudioCloseSink();
+    AudioClearOutputPlugins();
 
     if (!leave_instance) {
         ReleaseAllBankMemory();

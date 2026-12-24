@@ -153,6 +153,7 @@ FMOD_RESULT F_API FMOD_System_Release(FMOD_SYSTEM* system)
     if (!h) return FMOD_ERR_INVALID_HANDLE;
 
     DeactivateSystemAudio();
+    AudioClearOutputPlugins();
     ReclaimObjectUserData(h);
 
     int32_t r;
@@ -233,7 +234,7 @@ FMOD_RESULT F_API FMOD_System_SetOutput(FMOD_SYSTEM* system, FMOD_OUTPUTTYPE out
     case FMOD_OUTPUTTYPE_NOSOUND_NRT:
     case FMOD_OUTPUTTYPE_WEBAUDIO:
     case FMOD_OUTPUTTYPE_WAVWRITER:
-    case FMOD_OUTPUTTYPE_WAVWRITER_NRT: return FMOD_OK;
+    case FMOD_OUTPUTTYPE_WAVWRITER_NRT: ClearActiveHostOutputPlugin(); return FMOD_OK;
     default:                            return FMOD_ERR_UNSUPPORTED;
     }
 }
@@ -242,7 +243,8 @@ FMOD_RESULT F_API FMOD_System_GetOutput(FMOD_SYSTEM* system, FMOD_OUTPUTTYPE* ou
 {
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
-    if (output) *output = FMOD_OUTPUTTYPE_WEBAUDIO;
+    if (!output) return FMOD_ERR_INVALID_PARAM;
+    *output = HasHostOutputPlugin() ? FMOD_OUTPUTTYPE_UNKNOWN : FMOD_OUTPUTTYPE_WEBAUDIO;
     return FMOD_OK;
 }
 
@@ -675,7 +677,9 @@ FMOD_RESULT F_API FMOD_System_GetOutputHandle(FMOD_SYSTEM* system, void** handle
 {
     auto h = RequireHandle(system);
     if (!h) return FMOD_ERR_INVALID_HANDLE;
-    if (handle) *handle = nullptr;
+    if (!handle) return FMOD_ERR_INVALID_PARAM;
+    if (HasHostOutputPlugin()) return HostOutputGetHandle(handle);
+    *handle = nullptr;
     return FMOD_OK;
 }
 
@@ -739,19 +743,22 @@ FMOD_RESULT F_API FMOD_System_RegisterOutput(
     FMOD_SYSTEM* system, const FMOD_OUTPUT_DESCRIPTION* description, unsigned int* handle
 )
 {
-    UNUSED(system);
+    auto h = RequireHandle(system);
+    if (!h) return FMOD_ERR_INVALID_HANDLE;
     return RegisterHostOutput(description, handle);
 }
 
 FMOD_RESULT F_API FMOD_System_SetOutputByPlugin(FMOD_SYSTEM* system, unsigned int handle)
 {
-    UNUSED(system);
+    auto h = RequireHandle(system);
+    if (!h) return FMOD_ERR_INVALID_HANDLE;
     return SetHostOutputByPlugin(handle);
 }
 
 FMOD_RESULT F_API FMOD_System_GetOutputByPlugin(FMOD_SYSTEM* system, unsigned int* handle)
 {
-    UNUSED(system);
+    auto h = RequireHandle(system);
+    if (!h) return FMOD_ERR_INVALID_HANDLE;
     return GetHostOutputByPlugin(handle);
 }
 

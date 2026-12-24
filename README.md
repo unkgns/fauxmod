@@ -4,9 +4,9 @@ fauxmod (/fəʊmɒd/) is a wrapper that implements the FMOD Studio and Core C/C+
 vendor FMOD HTML5 WebAssembly libraries running in an embedded
 [WAMR](https://github.com/wasm-micro-runtime/wasm-micro-runtime).
 
-fauxmod builds `libfmod`, `libfmodstudio`, and `libfmod_SDL` shared libraries on
-Linux and static archives for Nintendo Switch 1/2. Building requires an FMOD
-Studio SDK archive for headers.
+fauxmod builds `libfmod` and `libfmodstudio` shared libraries on Linux and
+static archives for Nintendo Switch 1/2.
+Building requires an FMOD Studio SDK archive for headers.
 
 ## Documentation
 
@@ -20,7 +20,6 @@ Studio SDK archive for headers.
 
 - [WAMR](https://github.com/wasm-micro-runtime/wasm-micro-runtime) for the embedded WebAssembly and AOT runtime.
 - [wasi-sdk](https://github.com/WebAssembly/wasi-sdk) for compiling and relinking guest modules.
-- [FMOD_SDL](https://github.com/flibitijibibo/FMOD_SDL) by flibitijibibo, from which `src/core/fauxmod_SDL.c` is adapted.
 - Xiph.Org Foundation `libvorbis` and `Tremor`, from which `guest/override/vorbis_mdct.c` is derived.
 - devkitPro, `libnx`, `libounce`, and kaiHEN for Nintendo Switch toolchain and platform support.
 - [FMOD](https://www.fmod.com/) and their HTML5 SDK.

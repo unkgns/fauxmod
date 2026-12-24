@@ -18,7 +18,8 @@ ctest --test-dir build --output-on-failure
   and `FMOD_Studio_ParseID`.
 - `fauxmod_thread_model_test`: API lock tracking, failed-startup rollback, and
   multi-thread WAMR / `LockDSP` serialization when given a guest module.
-- `fauxmod_sdl_queue_test`: built-in `FMOD_SDL` SDL3 output plugin.
+- `fauxmod_output_plugin_test`: host `MIX_DIRECT` output plugin registration,
+  `readfrommixer` ring draining, and frame-aligned drops.
 
 ## Smoke harness
 
@@ -28,7 +29,7 @@ discovered events and parameters, C++ `ChannelControl`, `userdata` reclamation,
 and mixed PCM output:
 
 ```sh
-SDL_AUDIODRIVER=dummy ./build/test/fauxmod_smoke \
+./build/test/fauxmod_smoke \
   ./guest/build/fmod203st.faux.aot \
   /path/to/banks_dir \
   0x00020315

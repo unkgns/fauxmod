@@ -2,10 +2,8 @@
 
 ## Coverage
 
-Host builds export `FMOD_*` C symbols, `FMOD5_*` aliases on 2.x, `FMOD::*` and
-`FMOD::Studio::*` C++ methods, and `FMOD_SDL_Register`.
-Guest modules export only `faux_wire_*`, `malloc`, and `free` so `--gc-sections`
-drops unused vendor code.
+Host builds export `FMOD_*` C symbols, `FMOD5_*` aliases on 2.x, and `FMOD::*` / `FMOD::Studio::*` C++ methods.
+Guest modules export only `faux_wire_*`, `malloc`, and `free` so `--gc-sections` drops unused vendor code.
 
 Studio bank loading, playback, events, buses, VCAs, and Core system and channel
 control forward to the guest, while `FMOD_Studio_ParseID` runs on the host

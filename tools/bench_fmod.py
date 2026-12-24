@@ -62,10 +62,9 @@ def build(out, sdk20, wamr_root):
                 SHIM / "abi/abi_core.cpp", SHIM / "abi/abi_studio.cpp"]
 
     native_obj = out / "bench_native.o"
-    objs = [out / f"{s.stem}.o" for s in cxx_srcs] + [out / "fauxmod_SDL.o"]
+    objs = [out / f"{s.stem}.o" for s in cxx_srcs]
     jobs = [[*cxx_flags, "-c", ROOT / "tools/bench_native.cpp", "-o", native_obj, *inc_sdk]]
     jobs += [[*shim_flags, "-c", s, "-o", o, *inc_shim] for s, o in zip(cxx_srcs, objs)]
-    jobs.append(["clang", "-O2", "-fvisibility=hidden", "-c", SHIM / "core/fauxmod_SDL.c", "-o", objs[-1], *inc_shim])
     with ThreadPoolExecutor(max_workers=min(len(jobs), os.cpu_count() or 4)) as pool:
         list(pool.map(sh, jobs))
 

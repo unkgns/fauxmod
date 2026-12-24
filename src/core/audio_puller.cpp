@@ -1,8 +1,8 @@
 /* audio_puller.cpp - demand-driven PCM ring and host output plugin driver.
  *
  * Implements a single-clock demand-driven audio pipeline:
- *   - Host output plugins (e.g. FMOD_SDL) drain g_ring in readfrommixer and
- *     signal g_demand_cv directly.
+ *   - Host output plugins (MIX_DIRECT FMOD_OUTPUT_DESCRIPTION) drain g_ring in
+ *     readfrommixer and signal g_demand_cv directly.
  *   - Custom push sinks (fauxmod_sink) or headless capture pace on demand.
  *   - Threaded Guests (203t/204t) run a dedicated Guest pthread calling
  *     fauxmod_audio_wait / fauxmod_audio_submit outside g_api_lock.
@@ -18,8 +18,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-extern "C" void FMOD_SDL_Register(FMOD_SYSTEM* system);
 
 namespace faux {
 
@@ -307,13 +305,24 @@ void AudioResetRing(
     g_sink_is_open                          = false;
 }
 
+void AudioClearOutputPlugins()
+{
+    LockGuard lk(g_ring_lock);
+    g_output_plugin_count  = 0;
+    g_active_output_plugin = 0;
+    g_selected_driver      = 0;
+}
+
+void ClearActiveHostOutputPlugin()
+{
+    LockGuard lk(g_ring_lock);
+    g_active_output_plugin = 0;
+}
+
 int AudioOpenSink(
     int* rate, int* channels, int* wire_format, int dsp_buf_len, int dsp_num_bufs
 )
 {
-    const char* no_sdl = getenv("FAUXMOD_NO_SDL");
-    bool disable_sdl   = (no_sdl && no_sdl[0] == '1');
-
     if (g_sink) {
         if (!g_sink->open) return -1;
         if (g_sink->open(
@@ -337,11 +346,7 @@ int AudioOpenSink(
         return 0;
     }
 
-    if (!disable_sdl && g_active_output_plugin == 0) {
-        FMOD_SDL_Register(CurrentCoreSystem().to_host());
-    }
-
-    if (!disable_sdl && g_active_output_plugin > 0) {
+    if (g_active_output_plugin > 0) {
         FMOD_OUTPUT_DESCRIPTION* desc = &g_output_plugins[g_active_output_plugin - 1];
         FMOD_SPEAKERMODE speakermode  = FMOD_SPEAKERMODE_STEREO;
         FMOD_SOUND_FORMAT fmod_fmt    = FMOD_SOUND_FORMAT_PCM16;
@@ -528,7 +533,7 @@ int32_t AudioWaitForDemand(uint32_t max_frames)
         uint32_t target_bytes = TargetBufferedBytesLocked();
 
         if (g_output_plugin_opened) {
-            /* Pull-mode Host Output Plugin (e.g. FMOD_SDL): pure DAC demand */
+            /* Pull-mode host output plugin: pure DAC demand */
             if (g_ring && g_ring_used + block_bytes <= target_bytes &&
                 g_ring_cap - g_ring_used >= block_bytes) {
                 return static_cast<int32_t>(want_frames);
@@ -658,12 +663,25 @@ uint64_t AudioMixedFrames()
 
 FMOD_RESULT RegisterHostOutput(const FMOD_OUTPUT_DESCRIPTION* desc, unsigned int* handle)
 {
-    if (!desc) return FMOD_ERR_INVALID_PARAM;
+    if (!desc || !handle) return FMOD_ERR_INVALID_PARAM;
+#if FMOD_VERSION >= 0x00020000
+    if (desc->method != FMOD_OUTPUT_METHOD_MIX_DIRECT || desc->mixer) {
+        Log(kLogError, "RegisterOutput: plugin '%s' is not callback MIX_DIRECT",
+            desc->name ? desc->name : "?");
+        return FMOD_ERR_UNSUPPORTED;
+    }
+#else
+    if (desc->polling != 0 || desc->mixer) {
+        Log(kLogError, "RegisterOutput: plugin '%s' is not callback MIX_DIRECT",
+            desc->name ? desc->name : "?");
+        return FMOD_ERR_UNSUPPORTED;
+    }
+#endif
     if (g_output_plugin_count >= kMaxOutputPlugins) return FMOD_ERR_MEMORY;
     int idx               = g_output_plugin_count++;
     g_output_plugins[idx] = *desc;
     unsigned int h        = static_cast<unsigned int>(idx + 1);
-    if (handle) *handle = h;
+    *handle               = h;
     Log(kLogInfo, "registered host output plugin '%s' (version %u, handle %u)",
         desc->name ? desc->name : "?", desc->version, h);
     return FMOD_OK;
@@ -689,6 +707,15 @@ FMOD_RESULT GetHostOutputByPlugin(unsigned int* handle)
 }
 
 bool HasHostOutputPlugin() { return g_active_output_plugin != 0; }
+
+FMOD_RESULT HostOutputGetHandle(void** handle)
+{
+    if (!handle) return FMOD_ERR_INVALID_PARAM;
+    *handle = nullptr;
+    if (!g_output_plugin_opened || !g_active_output_plugin) return FMOD_OK;
+    FMOD_OUTPUT_DESCRIPTION* desc = &g_output_plugins[g_active_output_plugin - 1];
+    return desc->gethandle ? desc->gethandle(&g_output_state, handle) : FMOD_OK;
+}
 
 FMOD_RESULT HostOutputGetNumDrivers(int* numdrivers)
 {

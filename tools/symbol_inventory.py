@@ -17,16 +17,16 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHIM_SOURCES = {"core": "abi/abi_core.cpp", "studio": "abi/abi_studio.cpp", "sdl": "core/fauxmod_SDL.c"}
+SHIM_SOURCES = {"core": "abi/abi_core.cpp", "studio": "abi/abi_studio.cpp"}
 DEFAULT_MODULES = {
     "1.10": os.path.join(ROOT, "guest/build/fmod110s.faux.exports"),
     "2.02": os.path.join(ROOT, "guest/build/fmod202s.faux.exports"),
     "2.03": os.path.join(ROOT, "guest/build/fmod203st.faux.exports"),
     "2.04": os.path.join(ROOT, "guest/build/fmod204st.faux.exports"),
 }
-FMOD_LIBS = ("fmod", "fmodstudio", "fmod_SDL")
+FMOD_LIBS = ("fmod", "fmodstudio")
 RE_ENTRY    = re.compile(r"^FMOD5?_[A-Za-z0-9_]+$")
-RE_SHIM_SYM = re.compile(r"(?:\bF_API\b|\bFAUX_PUBLIC\s+FMOD_RESULT|\bFAUX_SDL_EXPORT\s+void)\s+(FMOD5?_[A-Za-z0-9_]+)\s*\(")
+RE_SHIM_SYM = re.compile(r"(?:\bF_API\b|\bFAUX_PUBLIC\s+FMOD_RESULT)\s+(FMOD5?_[A-Za-z0-9_]+)\s*\(")
 RE_MACRO    = re.compile(r"#define\s+([A-Z_][A-Z0-9_]*)\s*\(")
 RE_CALL     = re.compile(r"\b(FMOD5?_[A-Za-z0-9_]+)\(")
 RE_PINVOKE  = re.compile(r'pinvokeimpl\("([^"]+)"(?:\s+as\s+"([^"]+)")?')

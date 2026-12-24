@@ -46,20 +46,16 @@ cmake --build build-horiz-ounce
 ```
 
 `-DFAUXMOD_FMOD_SDK` extracts headers from an FMOD Studio SDK `.zip` or
-`.tar.gz` and selects the 1.10 or 2.x host ABI and Linux SONAME. Linux builds
-emit `libfauxmod.{so,a}` with `libfmod*`, `libfmodstudio*`, and `libfmod_SDL*`
-symlinks; Switch builds emit `libfauxmod.a` and `libwamr_horiz.a`, both of which
-link into the `.nro`.
+`.tar.gz` and selects the 1.10 or 2.x host ABI and Linux SONAME.
+Linux builds `libfauxmod.{so,a}` with `libfmod*` and `libfmodstudio*` symlinks;
+Switch builds `libfauxmod.a` and `libwamr_horiz.a`.
 
 | Option | Default | Notes |
 |---|---|---|
 | `FAUXMOD_FMOD_SDK` | required | Path to vendor FMOD Studio SDK archive |
-| `FAUXMOD_SDL` | `ON` | Compile built-in SDL3 output plugin |
 | `FAUXMOD_WAMR_DIR` | `third_party/wamr` | WAMR source checkout |
 | `FAUXMOD_BUILD_TESTS` | `OFF` | Build unit and smoke test binaries |
 | `FAUXMOD_HORIZ` | auto on Switch | Build static Horizon archives |
-| `FAUXMOD_SDL3_INCLUDE_DIRS` | auto | SDL3 header dirs when `pkg-config` is unavailable |
-| `FAUXMOD_SDL3_PREFIX_HEADER` | empty | Header force-included into `fauxmod_SDL.c` |
 
 ## Guest module
 

@@ -15,11 +15,6 @@ function(fauxmod_configure_test_target name)
         -Wall -Wextra -Wno-unused-parameter
         $<$<COMPILE_LANGUAGE:CXX>:${FAUX_CXX_FLAGS}>)
     target_link_libraries(${name} PRIVATE wamr_host m dl pthread)
-    if(FAUXMOD_SDL_OK)
-        target_include_directories(${name} PRIVATE ${SDL3_INCLUDE_DIRS})
-        target_compile_definitions(${name} PRIVATE FAUXMOD_HAVE_SDL3=1)
-        target_link_libraries(${name} PRIVATE ${SDL3_LIBRARIES})
-    endif()
 endfunction()
 
 add_executable(fauxmod_smoke smoke.cpp ${FAUX_SOURCES})
@@ -41,7 +36,7 @@ if(FAUXMOD_TEST_MODULE AND _smoke_banks)
     add_test(NAME smoke
         COMMAND fauxmod_smoke "${FAUXMOD_TEST_MODULE}" "${_smoke_banks}")
     set_tests_properties(smoke PROPERTIES
-        ENVIRONMENT "SDL_AUDIODRIVER=dummy;FAUXMOD_THREADED=1")
+        ENVIRONMENT "FAUXMOD_THREADED=1")
 endif()
 
 add_executable(fauxmod_wasi_read_test wasi_read_test.cpp ${FAUX_TEST_SOURCES})
@@ -62,21 +57,6 @@ else()
 endif()
 set_tests_properties(thread_model PROPERTIES SKIP_RETURN_CODE 77)
 
-if(FAUXMOD_SDL_OK)
-    add_executable(fauxmod_sdl_queue_test sdl_queue_test.cpp)
-    set_target_properties(fauxmod_sdl_queue_test PROPERTIES LINKER_LANGUAGE C)
-    target_include_directories(fauxmod_sdl_queue_test PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/../include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../include/fauxmod"
-        "${CMAKE_CURRENT_SOURCE_DIR}/../src"
-        ${FAUXMOD_FMOD_INCLUDE_DIRS}
-        "${WAMR_ROOT_DIR}/core/iwasm/include"
-        ${SDL3_INCLUDE_DIRS})
-    target_compile_options(fauxmod_sdl_queue_test PRIVATE
-        -Wall -Wextra -Wno-unused-parameter
-        $<$<COMPILE_LANGUAGE:CXX>:${FAUX_CXX_FLAGS}>)
-    target_compile_definitions(fauxmod_sdl_queue_test PRIVATE FAUXMOD_HAVE_SDL3=1)
-    target_link_libraries(fauxmod_sdl_queue_test PRIVATE
-        ${FAUXMOD_LIB_NAME}_archive ${SDL3_LIBRARIES} m dl pthread)
-    add_test(NAME sdl_queue COMMAND fauxmod_sdl_queue_test)
-endif()
+add_executable(fauxmod_output_plugin_test output_plugin_test.cpp ${FAUX_SOURCES})
+fauxmod_configure_test_target(fauxmod_output_plugin_test)
+add_test(NAME output_plugin COMMAND fauxmod_output_plugin_test)

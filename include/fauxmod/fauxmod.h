@@ -5,8 +5,7 @@
  * FMOD HTML5 libraries (1.10, 2.02, 2.03, and 2.04) are linked with wasi-sdk
  * and guest wire/driver adapters into standalone wasm32 modules (guest/Makefile).
  * At runtime, fauxmod loads the module into an embedded WAMR instance and
- * exposes the FMOD Core & Studio C and C++ ABI ("fmod", "fmodstudio",
- * "fmod_SDL").
+ * exposes the FMOD Core & Studio C and C++ ABI ("fmod", "fmodstudio").
  *
  * Cross-boundary invariants:
  *   - Guest linear memory uses a fixed reservation (--initial-memory ==
@@ -87,7 +86,7 @@ typedef struct fauxmod_config {
     const char* fs_root;
     int fs_writable;    /* default 0: path_open rejects writes    */
 
-    fauxmod_sink* sink; /* NULL: built-in FMOD_SDL output plugin  */
+    fauxmod_sink* sink; /* NULL: registered output plugin or headless */
 
     void (*log)(void* user, int level, const char* msg);
     void* log_user;

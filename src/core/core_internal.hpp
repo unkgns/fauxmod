@@ -241,10 +241,13 @@ uint64_t AudioPcmBytesDropped();
 uint64_t AudioMixedFrames();
 
 /* Host output plugin registration and driver selection */
+void AudioClearOutputPlugins();
+void ClearActiveHostOutputPlugin();
 FMOD_RESULT RegisterHostOutput(const FMOD_OUTPUT_DESCRIPTION* desc, unsigned int* handle);
 FMOD_RESULT SetHostOutputByPlugin(unsigned int handle);
 FMOD_RESULT GetHostOutputByPlugin(unsigned int* handle);
 bool HasHostOutputPlugin();
+FMOD_RESULT HostOutputGetHandle(void** handle);
 FMOD_RESULT HostOutputGetNumDrivers(int* numdrivers);
 FMOD_RESULT HostOutputGetDriverInfo(
     int id, char* name, int namelen, FMOD_GUID* guid, int* systemrate,

@@ -27,17 +27,11 @@ let
   hostPackages = [
     pkgs.cmake
     pkgs.ninja
-    pkgs.pkg-config
     pkgs.python3
-  ];
-
-  hostBuildInputs = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-    pkgs.sdl3
   ];
 
   hostDevShell = pkgs.mkShell {
     packages = hostPackages;
-    buildInputs = hostBuildInputs;
   };
 
   guestDevShell = pkgs.mkShellNoCC {
@@ -62,8 +56,6 @@ let
       pkgs.gnumake
       wamrc
     ];
-
-    buildInputs = hostBuildInputs;
 
     env = {
       WASI_SDK = "${wasiSdk}";

@@ -30,8 +30,6 @@ endif()
 # ------------------------------------------------------------------ #
 # options                                                            #
 # ------------------------------------------------------------------ #
-option(FAUXMOD_SDL
-    "Compile the built-in FMOD_SDL (SDL3) output plugin" ON)
 option(FAUXMOD_BUILD_TESTS "Build the native shim unit & smoke harnesses" OFF)
 option(FAUXMOD_HORIZ
     "Build the static Horizon/NRO shim archive instead of the host shared object" OFF)
@@ -136,35 +134,6 @@ set(WAMR_ROOT_DIR "${FAUXMOD_WAMR_DIR}")
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # ------------------------------------------------------------------ #
-# SDL3 output plugin discovery                                       #
-# ------------------------------------------------------------------ #
-set(FAUXMOD_SDL_OK OFF)
-if(FAUXMOD_SDL AND NOT FAUXMOD_HORIZ)
-    find_package(SDL3 QUIET CONFIG)
-    if(SDL3_FOUND AND TARGET SDL3::SDL3)
-        set(SDL3_LIBRARIES SDL3::SDL3)
-        if(TARGET SDL3::Headers)
-            get_target_property(SDL3_INCLUDE_DIRS SDL3::Headers INTERFACE_INCLUDE_DIRECTORIES)
-        else()
-            get_target_property(SDL3_INCLUDE_DIRS SDL3::SDL3 INTERFACE_INCLUDE_DIRECTORIES)
-        endif()
-        set(FAUXMOD_SDL_OK ON)
-    else()
-        find_package(PkgConfig QUIET)
-        if(PkgConfig_FOUND)
-            pkg_check_modules(SDL3 QUIET sdl3)
-        endif()
-        if(SDL3_FOUND)
-            set(FAUXMOD_SDL_OK ON)
-        endif()
-    endif()
-    if(NOT FAUXMOD_SDL_OK)
-        message(WARNING
-            "SDL3 development files not found; building without built-in FMOD_SDL.")
-    endif()
-endif()
-
-# ------------------------------------------------------------------ #
 # embedded WAMR runtime (host and horiz)                             #
 # ------------------------------------------------------------------ #
 if(FAUXMOD_HORIZ)
@@ -224,7 +193,6 @@ set(FAUX_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/runtime.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/audio_puller.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/core/wasi_preview1.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/core/fauxmod_SDL.c"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/abi/abi_core.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/abi/abi_studio.cpp")
 
@@ -248,11 +216,6 @@ target_compile_options(fauxmod_objects PRIVATE
     $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden>
     $<$<COMPILE_LANGUAGE:CXX>:${FAUX_CXX_FLAGS}>)
 
-if(FAUXMOD_SDL_OK)
-    target_include_directories(fauxmod_objects PRIVATE ${SDL3_INCLUDE_DIRS})
-    target_compile_definitions(fauxmod_objects PRIVATE FAUXMOD_HAVE_SDL3=1)
-endif()
-
 # ------------------------------------------------------------------ #
 # static Horizon archive                                             #
 # ------------------------------------------------------------------ #
@@ -264,49 +227,8 @@ if(FAUXMOD_HORIZ)
         message(FATAL_ERROR
             "LIBNX include directory not found (LIBNX='${LIBNX}').")
     endif()
-    set(FAUXMOD_SDL3_INCLUDE_DIRS ""
-        CACHE STRING "SDL3 include directories for horiz build")
-    set(FAUXMOD_SDL3_PREFIX_HEADER ""
-        CACHE FILEPATH "Optional prefix header for SDL3 symbol renaming on horiz")
     target_include_directories(wamr_horiz SYSTEM BEFORE PUBLIC "${LIBNX}/include")
     target_include_directories(fauxmod_objects SYSTEM BEFORE PUBLIC "${LIBNX}/include")
-    if(FAUXMOD_SDL)
-        if(NOT FAUXMOD_SDL3_INCLUDE_DIRS)
-            find_package(PkgConfig QUIET)
-            if(PkgConfig_FOUND)
-                pkg_check_modules(SDL3 QUIET sdl3)
-            endif()
-            if(SDL3_FOUND AND SDL3_INCLUDE_DIRS)
-                set(FAUXMOD_SDL3_INCLUDE_DIRS "${SDL3_INCLUDE_DIRS}")
-            else()
-                find_path(FAUXMOD_SDL3_AUTO_INC SDL3/SDL.h)
-                if(FAUXMOD_SDL3_AUTO_INC)
-                    set(FAUXMOD_SDL3_INCLUDE_DIRS "${FAUXMOD_SDL3_AUTO_INC}")
-                endif()
-            endif()
-        endif()
-        if(NOT FAUXMOD_SDL3_INCLUDE_DIRS)
-            message(FATAL_ERROR
-                "FAUXMOD_SDL=ON on Horizon requires SDL3 headers: pass -DFAUXMOD_SDL3_INCLUDE_DIRS=...")
-        endif()
-        foreach(_inc IN LISTS FAUXMOD_SDL3_INCLUDE_DIRS)
-            if(NOT EXISTS "${_inc}")
-                message(FATAL_ERROR
-                    "FAUXMOD_SDL3_INCLUDE_DIRS entry does not exist: ${_inc}")
-            endif()
-        endforeach()
-        target_include_directories(fauxmod_objects PUBLIC ${FAUXMOD_SDL3_INCLUDE_DIRS})
-        target_compile_definitions(fauxmod_objects PUBLIC FAUXMOD_HAVE_SDL3=1)
-        if(FAUXMOD_SDL3_PREFIX_HEADER)
-            if(NOT EXISTS "${FAUXMOD_SDL3_PREFIX_HEADER}")
-                message(FATAL_ERROR
-                    "FAUXMOD_SDL3_PREFIX_HEADER does not exist: ${FAUXMOD_SDL3_PREFIX_HEADER}")
-            endif()
-            set_source_files_properties(
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/core/fauxmod_SDL.c"
-                PROPERTIES COMPILE_OPTIONS "-include;${FAUXMOD_SDL3_PREFIX_HEADER}")
-        endif()
-    endif()
     target_compile_definitions(fauxmod_objects PUBLIC FAUXMOD_HORIZ=1)
 
     add_library(${FAUXMOD_LIB_NAME} STATIC $<TARGET_OBJECTS:fauxmod_objects>)
@@ -325,19 +247,13 @@ target_link_libraries(${FAUXMOD_LIB_NAME} PRIVATE wamr_host m dl pthread)
 target_link_options(${FAUXMOD_LIB_NAME} PRIVATE
     -Wl,-Bsymbolic-functions
     "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/src/abi/fauxmod.map")
-if(FAUXMOD_SDL_OK)
-    target_link_libraries(${FAUXMOD_LIB_NAME} PRIVATE ${SDL3_LIBRARIES})
-endif()
 
 add_library(${FAUXMOD_LIB_NAME}_archive STATIC $<TARGET_OBJECTS:fauxmod_objects>)
 set_target_properties(${FAUXMOD_LIB_NAME}_archive PROPERTIES
     OUTPUT_NAME "${FAUXMOD_LIB_NAME}")
 target_link_libraries(${FAUXMOD_LIB_NAME}_archive PUBLIC wamr_host m dl pthread)
-if(FAUXMOD_SDL_OK)
-    target_link_libraries(${FAUXMOD_LIB_NAME}_archive PUBLIC ${SDL3_LIBRARIES})
-endif()
 
-set(FAUXMOD_ALIASES fmod fmodL fmodstudio fmodstudioL fmod_SDL)
+set(FAUXMOD_ALIASES fmod fmodL fmodstudio fmodstudioL)
 foreach(alias ${FAUXMOD_ALIASES})
     add_custom_command(TARGET ${FAUXMOD_LIB_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E create_symlink

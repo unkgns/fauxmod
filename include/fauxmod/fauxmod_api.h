@@ -1,8 +1,7 @@
 /* fauxmod_api.h - public header exposing the FMOD C API alongside fauxmod.h.
  *
  * Includes vendor <fmod.h>, <fmod_output.h>, and <fmod_studio.h> extracted from
- * FAUXMOD_FMOD_SDK at configure time, plus FMOD_SDL_Register and Bus userdata
- * entry points.
+ * FAUXMOD_FMOD_SDK at configure time, plus FMOD 1.10 Bus userdata entry points.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,8 +23,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-void FMOD_SDL_Register(FMOD_SYSTEM* system);
 
 /* Bus userdata entry points for FMOD 1.10 managed bindings */
 FMOD_RESULT FMOD_Studio_Bus_GetUserData(FMOD_STUDIO_BUS* bus, void** userdata);

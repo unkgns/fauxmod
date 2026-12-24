@@ -4,14 +4,11 @@
   stdenv,
   cmake,
   ninja,
-  pkg-config,
-  sdl3,
   simde,
   wamr,
   fmodSdk,
   version ? "0.1.0",
   libName ? "fauxmod",
-  withSdl ? stdenv.hostPlatform.isLinux,
   enableThreads ? true,
   enableSimd ? true,
   guestModule ? null,
@@ -45,19 +42,12 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     cmake
     ninja
-  ] ++ lib.optionals withSdl [
-    pkg-config
-  ];
-
-  buildInputs = lib.optionals withSdl [
-    sdl3
   ];
 
   cmakeFlags =
     [
       "-DFAUXMOD_LIB_NAME=${libName}"
       "-DFAUXMOD_FMOD_SDK=${fmodSdk}"
-      (lib.cmakeBool "FAUXMOD_SDL" withSdl)
       (lib.cmakeBool "FAUXMOD_WAMR_THREADS" enableThreads)
       (lib.cmakeBool "FAUXMOD_WAMR_SIMD" enableSimd)
       (lib.cmakeBool "FAUXMOD_BUILD_TESTS" doCheck)
@@ -67,10 +57,6 @@ stdenv.mkDerivation {
     ++ lib.optional (testBanks != null) "-DFAUXMOD_TEST_BANKS=${testBanks}";
 
   inherit doCheck;
-
-  preCheck = ''
-    export SDL_AUDIODRIVER=dummy
-  '';
 
   meta = {
     description = "FMOD Core and Studio C/C++ ABI shim over embedded WAMR";
