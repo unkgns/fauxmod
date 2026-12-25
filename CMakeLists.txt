@@ -13,7 +13,7 @@
 #
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.16)
-if((NINTENDO_SWITCH OR FAUXMOD_HORIZ OR CMAKE_TOOLCHAIN_FILE MATCHES "Switch")
+if((NINTENDO_SWITCH OR NINTENDO_SWITCH2 OR FAUXMOD_HORIZ OR CMAKE_TOOLCHAIN_FILE MATCHES "Switch")
    AND (NOT DEFINED ENV{DEVKITPRO} OR "$ENV{DEVKITPRO}" STREQUAL ""))
     message(FATAL_ERROR
         "DEVKITPRO environment variable is not set (required for Horizon cross-compilation).")
@@ -38,7 +38,7 @@ option(FAUXMOD_WAMR_THREADS
 option(FAUXMOD_WAMR_SIMD
     "Enable WASM 128-bit SIMD in the embedded WAMR runtime" ON)
 
-if(NINTENDO_SWITCH)
+if(NINTENDO_SWITCH OR NINTENDO_SWITCH2)
     set(FAUXMOD_HORIZ ON)
 endif()
 if(FAUXMOD_HORIZ)
