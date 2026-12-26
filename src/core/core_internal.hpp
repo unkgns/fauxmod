@@ -240,6 +240,29 @@ uint64_t AudioPcmBytesOut();
 uint64_t AudioPcmBytesDropped();
 uint64_t AudioMixedFrames();
 
+#ifdef FAUXMOD_DIAG
+struct AudioDiagStats {
+    uint64_t pcm_bytes_out;
+    uint64_t pcm_bytes_dropped;
+    uint64_t pcm_underrun_bytes;
+    uint64_t mixed_frames;
+    uint32_t ring_used;
+    uint32_t ring_cap;
+};
+
+struct WasiDiagStats {
+    uint64_t read_calls;
+    uint64_t read_bytes;
+    uint64_t host_reads;
+    uint64_t buffer_fills;
+    uint64_t buffered_bytes;
+    uint64_t seeks;
+};
+
+AudioDiagStats GetAudioDiagStats();
+WasiDiagStats GetWasiDiagStats();
+#endif
+
 /* Host output plugin registration and driver selection */
 void AudioClearOutputPlugins();
 void ClearActiveHostOutputPlugin();

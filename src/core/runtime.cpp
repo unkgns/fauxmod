@@ -12,6 +12,11 @@
 #include <string_view>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef FAUXMOD_DIAG
+#include <atomic>
+#include <pthread.h>
+#include <time.h>
+#endif
 
 #ifndef FAUXMOD_HORIZ
 #include <dlfcn.h>
@@ -58,7 +63,11 @@ bool g_guest_threads         = false;
 GuestHandle<FMOD_SYSTEM> g_core_system {};
 GuestHandle<FMOD_STUDIO_SYSTEM> g_studio_system {};
 uint32_t g_dsp_block_frames = 1024;
-uint64_t g_guest_calls      = 0;
+#ifdef FAUXMOD_DIAG
+std::atomic<uint64_t> g_guest_calls { 0 };
+#else
+uint64_t g_guest_calls = 0;
+#endif
 
 /* Scratch bump region allocated inside fixed-base Guest heap */
 GuestPtr<uint8_t> g_scratch_base {};
@@ -519,7 +528,11 @@ void SetDebugCallback(void* cb, uint32_t flags, int mode)
 RuntimeStats GetRuntimeStats()
 {
     return {
+#ifdef FAUXMOD_DIAG
+        .guest_calls        = g_guest_calls.load(std::memory_order_relaxed),
+#else
         .guest_calls        = g_guest_calls,
+#endif
         .pcm_bytes_out      = AudioPcmBytesOut(),
         .pcm_bytes_dropped  = AudioPcmBytesDropped(),
         .mixed_frames       = AudioMixedFrames(),
@@ -730,7 +743,11 @@ int CallGuestRaw(WireOpId op, wasm_val_t* args, uint32_t nargs, int32_t* ret)
     }
 
     wasm_val_t result[1] = { ToWasmVal(int32_t { 0 }) };
+#ifdef FAUXMOD_DIAG
+    g_guest_calls.fetch_add(1ull, std::memory_order_relaxed);
+#else
     g_guest_calls++;
+#endif
 
     if (!wasm_runtime_call_wasm_a(env, fn, meta.nresults, result, nargs, args)) {
         char exbuf[256] {};
@@ -1145,6 +1162,89 @@ void ReclaimSynthParams(GuestHandle<FMOD_STUDIO_EVENTINSTANCE> event_inst)
     }
 }
 
+#ifdef FAUXMOD_DIAG
+namespace {
+
+pthread_t g_diag_thread {};
+std::atomic<bool> g_diag_running { false };
+std::atomic<bool> g_diag_stop { false };
+size_t g_diag_linear_mem_bytes = 0;
+int g_diag_slices              = 50; // 5 s at 100 ms per slice
+
+int ParseDiagIntervalSeconds()
+{
+    const char* env = getenv("FAUXMOD_DIAG_INTERVAL");
+    if (!env || !env[0]) return 5;
+    char* end = nullptr;
+    long v    = strtol(env, &end, 10);
+    if (!end || end == env || *end != '\0' || v <= 0) return 0;
+    return v > 3600 ? 3600 : static_cast<int>(v);
+}
+
+void EmitDiagSnapshot(double wall_sec)
+{
+    const AudioDiagStats audio = GetAudioDiagStats();
+    const WasiDiagStats wasi   = GetWasiDiagStats();
+    const uint64_t calls       = g_guest_calls.load(std::memory_order_relaxed);
+    Log(kLogInfo,
+        "diag t=%.1fs: linear_mem=%.1fMB calls=%llu frames=%llu pcm_out=%.1fMB "
+        "drop=%lluB underrun=%lluB ring=%u/%uB wasi_reads=%llu/%.1fMB "
+        "host_reads=%llu fills=%llu seeks=%llu",
+        wall_sec, static_cast<double>(g_diag_linear_mem_bytes) / 1048576.0,
+        static_cast<unsigned long long>(calls),
+        static_cast<unsigned long long>(audio.mixed_frames),
+        static_cast<double>(audio.pcm_bytes_out) / 1048576.0,
+        static_cast<unsigned long long>(audio.pcm_bytes_dropped),
+        static_cast<unsigned long long>(audio.pcm_underrun_bytes), audio.ring_used,
+        audio.ring_cap, static_cast<unsigned long long>(wasi.read_calls),
+        static_cast<double>(wasi.read_bytes) / 1048576.0,
+        static_cast<unsigned long long>(wasi.host_reads),
+        static_cast<unsigned long long>(wasi.buffer_fills),
+        static_cast<unsigned long long>(wasi.seeks));
+}
+
+void* DiagMonitorMain(void* unused)
+{
+    UNUSED(unused);
+    const double t0 = NowMs();
+    int elapsed     = 0;
+    while (!g_diag_stop.load(std::memory_order_acquire)) {
+        struct timespec ts = { 0, 100 * 1000 * 1000 };
+        nanosleep(&ts, nullptr);
+        if (g_diag_stop.load(std::memory_order_acquire)) break;
+        if (++elapsed >= g_diag_slices) {
+            elapsed = 0;
+            EmitDiagSnapshot((NowMs() - t0) / 1000.0);
+        }
+    }
+    EmitDiagSnapshot((NowMs() - t0) / 1000.0);
+    return nullptr;
+}
+
+} // namespace
+
+void DiagStartMonitor(size_t linear_mem_bytes)
+{
+    const int sec = ParseDiagIntervalSeconds();
+    if (sec <= 0) return;
+    if (g_diag_running.exchange(true, std::memory_order_acq_rel)) return;
+    g_diag_linear_mem_bytes = linear_mem_bytes;
+    g_diag_slices           = sec * 10;
+    g_diag_stop.store(false, std::memory_order_release);
+    if (pthread_create(&g_diag_thread, nullptr, DiagMonitorMain, nullptr) != 0) {
+        g_diag_running.store(false, std::memory_order_release);
+    }
+}
+
+void DiagStopMonitor()
+{
+    if (!g_diag_running.exchange(false, std::memory_order_acq_rel)) return;
+    g_diag_stop.store(true, std::memory_order_release);
+    pthread_join(g_diag_thread, nullptr);
+    g_diag_linear_mem_bytes = 0;
+}
+#endif
+
 } // namespace faux
 
 /* ------------------------------------------------------------------ */
@@ -1172,7 +1272,11 @@ FAUX_PUBLIC int fauxmod_start(const fauxmod_config* config)
     g_studio_system       = GuestHandle<FMOD_STUDIO_SYSTEM> {};
     g_guest_sdk_version   = 0;
     g_guest_threads       = false;
+#ifdef FAUXMOD_DIAG
+    g_guest_calls.store(0, std::memory_order_relaxed);
+#else
     g_guest_calls         = 0;
+#endif
     memset(g_wire_fns, 0, sizeof(g_wire_fns));
 
     bool runtime_inited = false;
@@ -1333,13 +1437,22 @@ FAUX_PUBLIC int fauxmod_start(const fauxmod_config* config)
     g_cfg.module_path = nullptr;
     g_cfg.module_name = nullptr;
 
+#ifdef FAUXMOD_DIAG
+    size_t linear_mem_bytes = fauxmod_guest_memory_bytes();
+#endif
     ReleaseApiLock();
+#ifdef FAUXMOD_DIAG
+    DiagStartMonitor(linear_mem_bytes);
+#endif
     return 0;
 }
 
 FAUX_PUBLIC void fauxmod_stop(void)
 {
     using namespace faux;
+#ifdef FAUXMOD_DIAG
+    DiagStopMonitor();
+#endif
     /* Stop Host/Guest pullers BEFORE acquiring g_api_lock to prevent deadlock */
     AudioStopPulling();
 

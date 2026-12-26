@@ -869,4 +869,18 @@ int ReadHostFileAll(const char* path, void** out_buf, uint32_t* out_len)
     return 0;
 }
 
+#ifdef FAUXMOD_DIAG
+WasiDiagStats GetWasiDiagStats()
+{
+    return {
+        .read_calls     = g_stats.read_calls.load(std::memory_order_relaxed),
+        .read_bytes     = g_stats.read_bytes.load(std::memory_order_relaxed),
+        .host_reads     = g_stats.host_reads.load(std::memory_order_relaxed),
+        .buffer_fills   = g_stats.buffer_fills.load(std::memory_order_relaxed),
+        .buffered_bytes = g_stats.buffered_bytes.load(std::memory_order_relaxed),
+        .seeks          = g_stats.seeks.load(std::memory_order_relaxed),
+    };
+}
+#endif
+
 } // namespace faux

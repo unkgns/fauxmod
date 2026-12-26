@@ -37,6 +37,8 @@ option(FAUXMOD_WAMR_THREADS
     "Enable wasi-threads + shared linear memory for the FMOD pthread guest" ON)
 option(FAUXMOD_WAMR_SIMD
     "Enable WASM 128-bit SIMD in the embedded WAMR runtime" ON)
+option(FAUXMOD_DIAG
+    "Enable periodic runtime, audio ring, and WASI I/O diagnostics" OFF)
 
 if(NINTENDO_SWITCH OR NINTENDO_SWITCH2)
     set(FAUXMOD_HORIZ ON)
@@ -215,6 +217,9 @@ target_compile_options(fauxmod_objects PRIVATE
     -Wall -Wextra
     $<$<COMPILE_LANGUAGE:C>:-fvisibility=hidden>
     $<$<COMPILE_LANGUAGE:CXX>:${FAUX_CXX_FLAGS}>)
+if(FAUXMOD_DIAG)
+    target_compile_definitions(fauxmod_objects PRIVATE FAUXMOD_DIAG=1)
+endif()
 
 # ------------------------------------------------------------------ #
 # static Horizon archive                                             #

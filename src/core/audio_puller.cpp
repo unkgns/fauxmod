@@ -37,6 +37,9 @@ uint32_t g_ring_used = 0;
 uint64_t g_pcm_bytes_out     = 0;
 uint64_t g_pcm_bytes_dropped = 0;
 uint64_t g_mixed_frames      = 0;
+#ifdef FAUXMOD_DIAG
+uint64_t g_pcm_underrun_bytes = 0;
+#endif
 
 fauxmod_sink* g_sink    = nullptr;
 int g_sink_high_water   = 0;
@@ -155,6 +158,9 @@ HostPluginReadFromMixer(FMOD_OUTPUT_STATE* state, void* buffer, unsigned int len
             g_ring_used -= chunk;
             got         += chunk;
         }
+#ifdef FAUXMOD_DIAG
+        if (got < want) g_pcm_underrun_bytes += (want - got);
+#endif
         g_demand_cv.notify_all();
     }
 
@@ -296,6 +302,9 @@ void AudioResetRing(
     g_pcm_bytes_out                         = 0;
     g_pcm_bytes_dropped                     = 0;
     g_mixed_frames                          = 0;
+#ifdef FAUXMOD_DIAG
+    g_pcm_underrun_bytes                    = 0;
+#endif
     g_sink                                  = custom_sink;
     g_sink_high_water                       = sink_high_water_bytes;
     g_output_plugin_count                   = 0;
@@ -768,5 +777,20 @@ FMOD_RESULT HostOutputGetDriver(int* driver)
     *driver = g_selected_driver;
     return FMOD_OK;
 }
+
+#ifdef FAUXMOD_DIAG
+AudioDiagStats GetAudioDiagStats()
+{
+    LockGuard lk(g_ring_lock);
+    return {
+        .pcm_bytes_out      = g_pcm_bytes_out,
+        .pcm_bytes_dropped  = g_pcm_bytes_dropped,
+        .pcm_underrun_bytes = g_pcm_underrun_bytes,
+        .mixed_frames       = g_mixed_frames,
+        .ring_used          = g_ring_used,
+        .ring_cap           = g_ring_cap,
+    };
+}
+#endif
 
 } // namespace faux
