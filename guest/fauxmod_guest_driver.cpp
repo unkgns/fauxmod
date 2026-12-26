@@ -10,6 +10,7 @@
 #include <fmod_output.h>
 
 #include <algorithm>
+#include <atomic>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -142,8 +143,8 @@ FMOD_OUTPUT_STATE* g_out_state = nullptr;
 int g_drv_rate                 = 48000;
 int g_drv_channels             = 2;
 int g_drv_wire_fmt             = FAUX_WIRE_PCM16;
-uint32_t g_drv_frame_bytes     = 4;
-bool g_drv_started             = false;
+uint32_t g_drv_frame_bytes = 4;
+std::atomic<bool> g_drv_started { false };
 
 FMOD_SPEAKERMODE speakermode_for_channels(int ch)
 {
@@ -235,19 +236,19 @@ FMOD_RESULT F_CALL drv_init(
 
 FMOD_RESULT F_CALL drv_start(FMOD_OUTPUT_STATE*)
 {
-    __atomic_store_n(&g_drv_started, true, __ATOMIC_RELEASE);
+    g_drv_started.store(true, std::memory_order_release);
     return FMOD_OK;
 }
 
 FMOD_RESULT F_CALL drv_stop(FMOD_OUTPUT_STATE*)
 {
-    __atomic_store_n(&g_drv_started, false, __ATOMIC_RELEASE);
+    g_drv_started.store(false, std::memory_order_release);
     return FMOD_OK;
 }
 
 FMOD_RESULT F_CALL drv_close(FMOD_OUTPUT_STATE*)
 {
-    __atomic_store_n(&g_drv_started, false, __ATOMIC_RELEASE);
+    g_drv_started.store(false, std::memory_order_release);
     g_out_state = nullptr;
     return FMOD_OK;
 }
@@ -275,8 +276,7 @@ void* guest_mixer_thread_fn(void*)
         uint32_t frames = std::min({ static_cast<uint32_t>(want), cap_frames, max_fit });
 
         FMOD_OUTPUT_STATE* st = g_out_state;
-        if (__atomic_load_n(&g_drv_started, __ATOMIC_ACQUIRE) && st &&
-            st->readfrommixer) {
+        if (g_drv_started.load(std::memory_order_acquire) && st && st->readfrommixer) {
             if (st->readfrommixer(st, buf, frames) == FMOD_OK) {
                 fauxmod_audio_submit(buf, frames * fb);
             }
@@ -358,7 +358,7 @@ FMOD_RESULT faux_guest_drv_mix(void* dst_pcm, uint32_t frames)
     FMOD_OUTPUT_STATE* st = g_out_state;
     if (!dst_pcm || frames == 0) return FMOD_ERR_INVALID_PARAM;
 
-    if (!__atomic_load_n(&g_drv_started, __ATOMIC_ACQUIRE) || !st || !st->readfrommixer) {
+    if (!g_drv_started.load(std::memory_order_acquire) || !st || !st->readfrommixer) {
         memset(dst_pcm, 0, static_cast<size_t>(frames) * g_drv_frame_bytes);
         return FMOD_OK;
     }

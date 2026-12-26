@@ -18,6 +18,7 @@
 #include "../src/core/core_internal.hpp"
 #include "fauxmod.h"
 
+#include <atomic>
 #include <math.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -68,8 +69,8 @@ void test_lock_tracking()
         );
 
         struct Probe {
-            int ready = 0;
-            int held  = 1;
+            std::atomic<int> ready { 0 };
+            int held = 1;
         } p;
         pthread_t th {};
         pthread_create(
@@ -77,14 +78,14 @@ void test_lock_tracking()
             [](void* arg) -> void* {
                 auto* a = static_cast<Probe*>(arg);
                 a->held = faux::IsApiLockHeld() ? 1 : 0;
-                __atomic_store_n(&a->ready, 1, __ATOMIC_RELEASE);
+                a->ready.store(1, std::memory_order_release);
                 return nullptr;
             },
             &p
         );
         pthread_join(th, nullptr);
         check(
-            p.ready == 1 && p.held == 0,
+            p.ready.load(std::memory_order_acquire) == 1 && p.held == 0,
             "Other thread observes IsApiLockHeld == false while main holds lock"
         );
     }
@@ -219,7 +220,8 @@ void test_lock_dsp_serialization(const char* mod_path)
 
         struct Contender {
             FMOD_CHANNELGROUP* master;
-            int entered = 0, finished = 0;
+            std::atomic<int> entered { 0 };
+            std::atomic<int> finished { 0 };
             FMOD_RESULT res = FMOD_ERR_INTERNAL;
         } ca { master };
         pthread_t th {};
@@ -227,18 +229,18 @@ void test_lock_dsp_serialization(const char* mod_path)
             &th, nullptr,
             [](void* arg) -> void* {
                 auto* a = static_cast<Contender*>(arg);
-                __atomic_store_n(&a->entered, 1, __ATOMIC_RELEASE);
+                a->entered.store(1, std::memory_order_release);
                 a->res = FMOD_ChannelGroup_SetVolume(a->master, 0.5f);
-                __atomic_store_n(&a->finished, 1, __ATOMIC_RELEASE);
+                a->finished.store(1, std::memory_order_release);
                 return nullptr;
             },
             &ca
         );
 
-        while (!__atomic_load_n(&ca.entered, __ATOMIC_ACQUIRE)) faux::SleepMs(1);
+        while (!ca.entered.load(std::memory_order_acquire)) faux::SleepMs(1);
         faux::SleepMs(12);
         check(
-            __atomic_load_n(&ca.finished, __ATOMIC_ACQUIRE) == 0,
+            ca.finished.load(std::memory_order_acquire) == 0,
             "Test 3: contending thread blocked while LockDSP held"
         );
 

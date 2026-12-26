@@ -36,6 +36,7 @@
  */
 
 #include <math.h>
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <wasm_simd128.h>
@@ -131,7 +132,7 @@ static float g_post_r_2048[512], g_post_i_2048[512];
 static float g_tw_r_2048[512], g_tw_i_2048[512];
 static uint16_t g_bitrev_2048[512];
 
-static int g_tables_state = 0; /* 0 = uninit, 1 = initializing, 2 = ready */
+static atomic_int g_tables_state = 0; /* 0 = uninit, 1 = initializing, 2 = ready */
 
 static void init_plan_tables(int n, float *pre_r, float *pre_i,
                              float *post_r, float *post_i,
@@ -175,19 +176,19 @@ static void init_plan_tables(int n, float *pre_r, float *pre_i,
 }
 
 static void ensure_fixed_tables(void) {
-    if (__atomic_load_n(&g_tables_state, __ATOMIC_ACQUIRE) == 2) {
+    if (atomic_load_explicit(&g_tables_state, memory_order_acquire) == 2) {
         return;
     }
     int expected = 0;
-    if (__atomic_compare_exchange_n(&g_tables_state, &expected, 1, 0,
-                                    __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) {
+    if (atomic_compare_exchange_strong_explicit(&g_tables_state, &expected, 1,
+                                                memory_order_acq_rel, memory_order_acquire)) {
         init_plan_tables(256, g_pre_r_256, g_pre_i_256, g_post_r_256, g_post_i_256,
                          g_tw_r_256, g_tw_i_256, g_bitrev_256);
         init_plan_tables(2048, g_pre_r_2048, g_pre_i_2048, g_post_r_2048, g_post_i_2048,
                          g_tw_r_2048, g_tw_i_2048, g_bitrev_2048);
-        __atomic_store_n(&g_tables_state, 2, __ATOMIC_RELEASE);
+        atomic_store_explicit(&g_tables_state, 2, memory_order_release);
     } else {
-        while (__atomic_load_n(&g_tables_state, __ATOMIC_ACQUIRE) != 2) {
+        while (atomic_load_explicit(&g_tables_state, memory_order_acquire) != 2) {
             /* brief spin during one-time init */
         }
     }

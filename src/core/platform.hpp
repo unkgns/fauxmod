@@ -4,6 +4,7 @@
 #ifndef FAUXMOD_CORE_PLATFORM_HPP
 #define FAUXMOD_CORE_PLATFORM_HPP
 
+#include <atomic>
 #include <pthread.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -33,8 +34,8 @@ inline uint64_t CurrentThreadTag()
 {
     static __thread uint64_t tag = 0;
     if (!tag) {
-        static uint64_t next_tag = 0;
-        tag                      = __atomic_add_fetch(&next_tag, 1ull, __ATOMIC_RELAXED);
+        static std::atomic<uint64_t> next_tag { 0 };
+        tag = next_tag.fetch_add(1ull, std::memory_order_relaxed) + 1ull;
     }
     return tag;
 }
@@ -54,7 +55,7 @@ public:
         ensure_init();
         pthread_mutex_lock(&mu_);
         if (depth_ == 0) {
-            __atomic_store_n(&owner_tag_, CurrentThreadTag(), __ATOMIC_RELAXED);
+            owner_tag_.store(CurrentThreadTag(), std::memory_order_relaxed);
         }
         depth_++;
     }
@@ -64,7 +65,7 @@ public:
         ensure_init();
         if (pthread_mutex_trylock(&mu_) != 0) return false;
         if (depth_ == 0) {
-            __atomic_store_n(&owner_tag_, CurrentThreadTag(), __ATOMIC_RELAXED);
+            owner_tag_.store(CurrentThreadTag(), std::memory_order_relaxed);
         }
         depth_++;
         return true;
@@ -74,14 +75,14 @@ public:
     {
         ensure_init();
         if (depth_ > 0 && --depth_ == 0) {
-            __atomic_store_n(&owner_tag_, 0ull, __ATOMIC_RELAXED);
+            owner_tag_.store(0ull, std::memory_order_relaxed);
         }
         pthread_mutex_unlock(&mu_);
     }
 
     bool is_held_by_current_thread() const
     {
-        return __atomic_load_n(&owner_tag_, __ATOMIC_RELAXED) == CurrentThreadTag();
+        return owner_tag_.load(std::memory_order_relaxed) == CurrentThreadTag();
     }
 
     pthread_mutex_t* native()
@@ -97,23 +98,23 @@ private:
     {
         uint32_t saved = depth_;
         depth_         = 0;
-        __atomic_store_n(&owner_tag_, 0ull, __ATOMIC_RELAXED);
+        owner_tag_.store(0ull, std::memory_order_relaxed);
         return saved;
     }
 
     void reacquire_after_cond_wait(uint32_t saved_depth)
     {
-        __atomic_store_n(&owner_tag_, CurrentThreadTag(), __ATOMIC_RELAXED);
+        owner_tag_.store(CurrentThreadTag(), std::memory_order_relaxed);
         depth_ = saved_depth;
     }
 
     void ensure_init()
     {
-        int s = __atomic_load_n(&state_, __ATOMIC_ACQUIRE);
+        int s = state_.load(std::memory_order_acquire);
         if (s == 2) return;
         int expected = 0;
-        if (__atomic_compare_exchange_n(
-                &state_, &expected, 1, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE
+        if (state_.compare_exchange_strong(
+                expected, 1, std::memory_order_acq_rel, std::memory_order_acquire
             )) {
             pthread_mutexattr_t attr;
             if (pthread_mutexattr_init(&attr) != 0) abort();
@@ -123,10 +124,10 @@ private:
             }
             if (pthread_mutex_init(&mu_, &attr) != 0) abort();
             pthread_mutexattr_destroy(&attr);
-            __atomic_store_n(&state_, 2, __ATOMIC_RELEASE);
+            state_.store(2, std::memory_order_release);
             return;
         }
-        while (__atomic_load_n(&state_, __ATOMIC_ACQUIRE) != 2) {
+        while (state_.load(std::memory_order_acquire) != 2) {
             struct timespec ts { 0, 10000L };
             nanosleep(&ts, nullptr);
         }
@@ -134,9 +135,9 @@ private:
 
     pthread_mutex_t mu_ {};
     bool recursive_ { false };
-    int state_ { 0 };
+    std::atomic<int> state_ { 0 };
     uint32_t depth_ { 0 };
-    uint64_t owner_tag_ { 0 };
+    std::atomic<uint64_t> owner_tag_ { 0 };
 };
 
 class LockGuard {
@@ -189,11 +190,11 @@ public:
 private:
     void ensure_init()
     {
-        int s = __atomic_load_n(&state_, __ATOMIC_ACQUIRE);
+        int s = state_.load(std::memory_order_acquire);
         if (s == 2) return;
         int expected = 0;
-        if (__atomic_compare_exchange_n(
-                &state_, &expected, 1, false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE
+        if (state_.compare_exchange_strong(
+                expected, 1, std::memory_order_acq_rel, std::memory_order_acquire
             )) {
             bool mono = false;
 #if !defined(__APPLE__) && !defined(FAUXMOD_HORIZ)
@@ -208,10 +209,10 @@ private:
 #endif
             if (!mono) pthread_cond_init(&cv_, nullptr);
             monotonic_ = mono;
-            __atomic_store_n(&state_, 2, __ATOMIC_RELEASE);
+            state_.store(2, std::memory_order_release);
             return;
         }
-        while (__atomic_load_n(&state_, __ATOMIC_ACQUIRE) != 2) {
+        while (state_.load(std::memory_order_acquire) != 2) {
             struct timespec ts { 0, 10000L };
             nanosleep(&ts, nullptr);
         }
@@ -219,7 +220,7 @@ private:
 
     pthread_cond_t cv_ {};
     bool monotonic_ { false };
-    int state_ { 0 };
+    std::atomic<int> state_ { 0 };
 };
 
 inline uint64_t NowTicks()

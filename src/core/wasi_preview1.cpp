@@ -4,6 +4,7 @@
 #include "core_internal.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <errno.h>
 #include <fcntl.h>
 #include <iterator>
@@ -121,24 +122,35 @@ struct WasiFdEntry {
 };
 
 struct WasiIoStats {
-    uint64_t read_calls;
-    uint64_t read_bytes;
-    uint64_t host_reads;
-    uint64_t buffer_fills;
-    uint64_t buffered_bytes;
-    uint64_t seeks;
-    uint64_t tells;
+    std::atomic<uint64_t> read_calls { 0 };
+    std::atomic<uint64_t> read_bytes { 0 };
+    std::atomic<uint64_t> host_reads { 0 };
+    std::atomic<uint64_t> buffer_fills { 0 };
+    std::atomic<uint64_t> buffered_bytes { 0 };
+    std::atomic<uint64_t> seeks { 0 };
+    std::atomic<uint64_t> tells { 0 };
+
+    void reset() noexcept
+    {
+        read_calls.store(0, std::memory_order_relaxed);
+        read_bytes.store(0, std::memory_order_relaxed);
+        host_reads.store(0, std::memory_order_relaxed);
+        buffer_fills.store(0, std::memory_order_relaxed);
+        buffered_bytes.store(0, std::memory_order_relaxed);
+        seeks.store(0, std::memory_order_relaxed);
+        tells.store(0, std::memory_order_relaxed);
+    }
 };
 
 WasiFdEntry g_fds[WASI_MAX_FDS];
 bool g_reserved[WASI_MAX_FDS] {};
-int g_fds_ready = 0;
+std::atomic<bool> g_fds_ready { false };
 WasiIoStats g_stats {};
 faux::Mutex g_table_lock;
 faux::Mutex g_fd_locks[WASI_MAX_FDS];
 
 #define WASI_STAT_ADD(field, n) \
-    __atomic_fetch_add(&g_stats.field, static_cast<uint64_t>(n), __ATOMIC_RELAXED)
+    g_stats.field.fetch_add(static_cast<uint64_t>(n), std::memory_order_relaxed)
 
 int32_t WasiErrno(int e)
 {
@@ -162,9 +174,9 @@ int32_t WasiErrno(int e)
 
 void WasiInit()
 {
-    if (__atomic_load_n(&g_fds_ready, __ATOMIC_ACQUIRE)) return;
+    if (g_fds_ready.load(std::memory_order_acquire)) return;
     faux::LockGuard lk(g_table_lock);
-    if (g_fds_ready) return;
+    if (g_fds_ready.load(std::memory_order_relaxed)) return;
 
     for (auto& f : g_fds) f = {};
     for (auto& r : g_reserved) r = false;
@@ -179,7 +191,7 @@ void WasiInit()
         .is_preopen = true,
         .path       = "/",
     };
-    __atomic_store_n(&g_fds_ready, 1, __ATOMIC_RELEASE);
+    g_fds_ready.store(true, std::memory_order_release);
 }
 
 int WasiAllocFd()
@@ -711,8 +723,8 @@ int32_t wasi_clock_time_get(wasm_exec_env_t, uint32_t clk_id, uint64_t, uint64_t
 int32_t wasi_random_get(wasm_exec_env_t, uint8_t* buf, uint32_t len)
 {
     if (!buf && len > 0) return WASI_EFAULT;
-    static uint64_t g_prng_seq = 0;
-    uint64_t seq               = __atomic_add_fetch(&g_prng_seq, 1ull, __ATOMIC_RELAXED);
+    static std::atomic<uint64_t> g_prng_seq { 0 };
+    uint64_t seq = g_prng_seq.fetch_add(1ull, std::memory_order_relaxed) + 1ull;
     uint64_t state = faux::NowTicks() ^ (seq * 0x9e3779b97f4a7c15ull) ^ kPrngSeedMix;
     for (uint32_t i = 0; i < len; i++) {
         /* SplitMix64 */
@@ -795,20 +807,33 @@ void WasiReset()
         g_fds[i]      = {};
         g_reserved[i] = false;
     }
-    if (g_stats.read_calls) {
+    const uint64_t read_calls = g_stats.read_calls.load(std::memory_order_relaxed);
+    if (read_calls) {
         Log(kLogInfo,
             "wasi io: reads=%llu bytes=%llu host_reads=%llu fills=%llu "
             "buffered=%llu seeks=%llu tells=%llu",
-            static_cast<unsigned long long>(g_stats.read_calls),
-            static_cast<unsigned long long>(g_stats.read_bytes),
-            static_cast<unsigned long long>(g_stats.host_reads),
-            static_cast<unsigned long long>(g_stats.buffer_fills),
-            static_cast<unsigned long long>(g_stats.buffered_bytes),
-            static_cast<unsigned long long>(g_stats.seeks),
-            static_cast<unsigned long long>(g_stats.tells));
+            static_cast<unsigned long long>(read_calls),
+            static_cast<unsigned long long>(
+                g_stats.read_bytes.load(std::memory_order_relaxed)
+            ),
+            static_cast<unsigned long long>(
+                g_stats.host_reads.load(std::memory_order_relaxed)
+            ),
+            static_cast<unsigned long long>(
+                g_stats.buffer_fills.load(std::memory_order_relaxed)
+            ),
+            static_cast<unsigned long long>(
+                g_stats.buffered_bytes.load(std::memory_order_relaxed)
+            ),
+            static_cast<unsigned long long>(
+                g_stats.seeks.load(std::memory_order_relaxed)
+            ),
+            static_cast<unsigned long long>(
+                g_stats.tells.load(std::memory_order_relaxed)
+            ));
     }
-    g_stats = {};
-    __atomic_store_n(&g_fds_ready, 0, __ATOMIC_RELEASE);
+    g_stats.reset();
+    g_fds_ready.store(false, std::memory_order_release);
 }
 
 int ReadHostFileAll(const char* path, void** out_buf, uint32_t* out_len)

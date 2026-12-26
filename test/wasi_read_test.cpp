@@ -177,7 +177,7 @@ int main()
     };
 
     /* 1. Sequential reads collapse into ~1 host read per window */
-    memset(&g_stats, 0, sizeof(g_stats));
+    g_stats.reset();
     size_t total     = 0;
     uint64_t logical = 0;
     while (total < g_size) {

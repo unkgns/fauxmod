@@ -16,6 +16,7 @@
 #include "fauxmod_api.h"
 #include "studio_discover.hpp"
 
+#include <atomic>
 #include <math.h>
 #include <pthread.h>
 
@@ -249,7 +250,7 @@ void load_banks(
             bool via_mem, is_str;
             FMOD_STUDIO_BANK* bank = nullptr;
             FMOD_RESULT res        = FMOD_OK;
-            int done               = 0;
+            std::atomic<int> done { 0 };
         } ctx { system, path, s == mem_slot, bf.tier == 1 };
 
         double t0 = ftest::now_ms();
@@ -279,14 +280,14 @@ void load_banks(
                 }
                 if (c->res == FMOD_OK && !c->is_str)
                     c->res = FMOD_Studio_Bank_LoadSampleData(c->bank);
-                __atomic_store_n(&c->done, 1, __ATOMIC_RELEASE);
+                c->done.store(1, std::memory_order_release);
                 return nullptr;
             },
             &ctx
         );
         check(err == 0, "bank loader thread creation", err);
         if (err != 0) return;
-        while (!__atomic_load_n(&ctx.done, __ATOMIC_ACQUIRE)) {
+        while (!ctx.done.load(std::memory_order_acquire)) {
             if (FMOD_Studio_System_Update(system) != FMOD_OK) g_failures++;
             sleep_ms(2);
         }
@@ -831,7 +832,8 @@ void test_userdata_and_threads(
         FMOD_STUDIO_SYSTEM* sys;
         const char *ev, *pn;
         float tgt;
-        int fails = 0, done = 0;
+        int fails = 0;
+        std::atomic<int> done { 0 };
     } tc { system, stress_ev, stress_param, stress_tgt };
 
     pthread_t th {};
@@ -864,12 +866,12 @@ void test_userdata_and_threads(
                 }
                 FMOD_Studio_EventInstance_Release(inst);
             }
-            __atomic_store_n(&c->done, 1, __ATOMIC_RELEASE);
+            c->done.store(1, std::memory_order_release);
             return nullptr;
         },
         &tc
     );
-    while (!__atomic_load_n(&tc.done, __ATOMIC_ACQUIRE)) {
+    while (!tc.done.load(std::memory_order_acquire)) {
         FMOD_Studio_System_Update(system);
         sleep_ms(2);
     }
