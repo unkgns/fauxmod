@@ -10,11 +10,11 @@ Building requires an FMOD Studio SDK archive for headers.
 
 ## Documentation
 
-- [docs/building.md](docs/building.md): Nix flake, Linux and Switch CMake builds, and guest `Makefile`
-- [docs/usage.md](docs/usage.md): module discovery, environment variables, and C embedder API
-- [docs/testing.md](docs/testing.md): unit tests, smoke harness, and inspection tools
-- [docs/architecture.md](docs/architecture.md): host/guest split, wire boundary, memory, and audio threading
-- [docs/fmod-symbols.md](docs/fmod-symbols.md): API coverage and FMOD 1.10 / 2.x mapping
+- [Building](docs/building.md): Nix flake, Linux and Switch CMake builds, and guest `Makefile`
+- [Usage](docs/usage.md): module discovery, environment variables, and C embedder API
+- [Testing](docs/testing.md): unit tests, smoke harness, and inspection tools
+- [Architecture](docs/architecture.md): host/guest split, wire boundary, memory, and audio threading
+- [FMOD Symbols](docs/fmod-symbols.md): API coverage and FMOD 1.10 / 2.x mapping
 
 ## Acknowledgement
 
@@ -27,8 +27,8 @@ Building requires an FMOD Studio SDK archive for headers.
 
 ## License & Redistribution
 
-- Host runtime, ABI wrapper, public headers, tests, and tools: [MIT License](LICENSE).
-- Guest shims and wire headers: [zlib License](guest/LICENSE).
+- Host runtime, ABI wrapper, public headers, tests, and tools: [MIT](LICENSE).
+- Guest shims and wire headers: [zlib](guest/LICENSE).
 - Third-party and derived components retain their own licenses.
 
 FMOD and FMOD Studio are trademarks and proprietary software of Firelight Technologies Pty Ltd. fauxmod is an independent compatibility project and is not affiliated with or endorsed by Firelight Technologies Pty Ltd.
